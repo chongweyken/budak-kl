@@ -494,3 +494,5 @@ canvas { display: block; }
   background: linear-gradient(90deg, #ff3340, #ff6666);
   transition: width 0.2s;
 }
+#game-screen { pointer-events: none; }
+#game-screen #abilities, #game-screen .back-link { pointer-events: auto; }
