@@ -1,5 +1,5 @@
 // ============================================================
-// BUDak KL — Phase 3 Complete (combat + abilities + pretty world)
+// BUDak KL — Phase 3.1 (camera fixed, collision, 1 enemy)
 // ============================================================
 
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
@@ -11,50 +11,52 @@ const S = {
   hp: 100, maxHp: 100, kills: 0, abilities: [],
 };
 
-let T = 0, velY = 0, onGround = true, yaw = 0, pitch = 0.35;
+let T = 0, velY = 0, onGround = true, yaw = 0, pitch = 0.3;
 let scene, camera, renderer, player;
-const keys = {}, enemies = [], helpers = [], effects = [];
+const keys = {}, enemies = [], helpers = [], effects = [], colliders = [];
 const buffs = { speed: 1, speedUntil: 0, invisible: false, invisUntil: 0, punchMult: 1, punchUntil: 0, viral: false };
 const abilityCD = [0, 0, 0, 0, 0];
 
 const GRAVITY = -25, JUMP = 9, SPEED = 6;
+const CAM_DIST = 8, CAM_HEIGHT = 1.8;
+const PITCH_MIN = -0.5, PITCH_MAX = 1.3;
 
 // ===================== ABILITY DEFS =====================
 const ABILITY_DEFS = {
   athlete: [
-    { name: 'Sprint', icon: '🏃', cd: 8, desc: 'Speed x2 4s', act: () => { buffs.speed = 2; buffs.speedUntil = T + 4; } },
-    { name: 'Lompat Pagar', icon: '🦘', cd: 6, desc: 'Super jump', act: () => { velY = 18; onGround = false; } },
-    { name: 'Slide Tackle', icon: '🛝', cd: 5, desc: 'Dash forward', act: () => dashFwd(8) },
-    { name: 'Baling Kasut', icon: '🩴', cd: 4, desc: 'Stun nearest', act: () => stunNearest(3) },
-    { name: 'Lari Dari Polis', icon: '🚔', cd: 25, desc: 'ULT: speed x3 6s', act: () => { buffs.speed = 3; buffs.speedUntil = T + 6; } },
+    { name: 'Sprint', icon: '🏃', cd: 8, act: () => { buffs.speed = 2; buffs.speedUntil = T + 4; } },
+    { name: 'Lompat Pagar', icon: '🦘', cd: 6, act: () => { velY = 18; onGround = false; } },
+    { name: 'Slide Tackle', icon: '🛝', cd: 5, act: () => dashFwd(8) },
+    { name: 'Baling Kasut', icon: '🩴', cd: 4, act: () => stunNearest(3) },
+    { name: 'Lari Dari Polis', icon: '🚔', cd: 25, act: () => { buffs.speed = 3; buffs.speedUntil = T + 6; } },
   ],
   art: [
-    { name: 'Spray Can', icon: '🎨', cd: 5, desc: 'Stun nearest 2s', act: () => stunNearest(2) },
-    { name: 'Busk', icon: '🎸', cd: 10, desc: 'Freeze all 4s', act: () => freezeAll(4) },
-    { name: 'Viral Clip', icon: '📱', cd: 15, desc: 'Next kill = +RM10', act: () => { buffs.viral = true; } },
-    { name: 'Mural', icon: '🖼️', cd: 12, desc: 'Freeze all 3s', act: () => freezeAll(3) },
-    { name: 'Pameran Seni', icon: '🎭', cd: 25, desc: 'ULT: freeze 8s', act: () => freezeAll(8) },
+    { name: 'Spray Can', icon: '🎨', cd: 5, act: () => stunNearest(2) },
+    { name: 'Busk', icon: '🎸', cd: 10, act: () => freezeAll(4) },
+    { name: 'Viral Clip', icon: '📱', cd: 15, act: () => { buffs.viral = true; } },
+    { name: 'Mural', icon: '🖼️', cd: 12, act: () => freezeAll(3) },
+    { name: 'Pameran Seni', icon: '🎭', cd: 25, act: () => freezeAll(8) },
   ],
   science: [
-    { name: 'Hack CCTV', icon: '💻', cd: 12, desc: 'Invisible 8s', act: () => { buffs.invisible = true; buffs.invisUntil = T + 8; } },
-    { name: 'Smoke Bomb', icon: '💨', cd: 8, desc: 'Freeze nearby 3s', act: () => freezeAll(3) },
-    { name: 'Siren Palsu', icon: '🚨', cd: 10, desc: 'Enemies flee', act: () => fleeAll() },
-    { name: 'EMP', icon: '⚡', cd: 14, desc: 'Stun all 4s', act: () => freezeAll(4) },
-    { name: 'Hack LRT', icon: '🚆', cd: 30, desc: 'ULT: damage all 20', act: () => { for (const e of enemies) if (e.userData.alive) damageEnemy(e, 20); } },
+    { name: 'Hack CCTV', icon: '💻', cd: 12, act: () => { buffs.invisible = true; buffs.invisUntil = T + 8; } },
+    { name: 'Smoke Bomb', icon: '💨', cd: 8, act: () => freezeAll(3) },
+    { name: 'Siren Palsu', icon: '🚨', cd: 10, act: () => fleeAll() },
+    { name: 'EMP', icon: '⚡', cd: 14, act: () => freezeAll(4) },
+    { name: 'Hack LRT', icon: '🚆', cd: 30, act: () => { for (const e of enemies) if (e.userData.alive) damageEnemy(e, 20); } },
   ],
   politics: [
-    { name: 'Ceramah', icon: '📢', cd: 12, desc: 'Stun all 3s', act: () => freezeAll(3) },
-    { name: 'Janji Manis', icon: '🤝', cd: 8, desc: 'Stun nearest 8s', act: () => stunNearest(8) },
-    { name: 'Fake Saman', icon: '📝', cd: 10, desc: 'Stun nearest 5s', act: () => stunNearest(5) },
-    { name: 'Bribe', icon: '💵', cd: 6, desc: 'Pay RM5, enemy leaves', act: () => { if (S.money < 5) { showToast('❌ Not enough'); return false; } S.money -= 5; updateHUD(); const e = getNearestEnemy(15); if (e) { e.userData.alive = false; e.visible = false; } } },
-    { name: 'Pilihan Raya', icon: '🗳️', cd: 28, desc: 'ULT: freeze 10s', act: () => freezeAll(10) },
+    { name: 'Ceramah', icon: '📢', cd: 12, act: () => freezeAll(3) },
+    { name: 'Janji Manis', icon: '🤝', cd: 8, act: () => stunNearest(8) },
+    { name: 'Fake Saman', icon: '📝', cd: 10, act: () => stunNearest(5) },
+    { name: 'Bribe', icon: '💵', cd: 6, act: () => { if (S.money < 5) { showToast('❌ Not enough'); return false; } S.money -= 5; updateHUD(); const e = getNearestEnemy(15); if (e) { e.userData.alive = false; e.visible = false; } } },
+    { name: 'Pilihan Raya', icon: '🗳️', cd: 28, act: () => freezeAll(10) },
   ],
   gang: [
-    { name: 'Tinju', icon: '🥊', cd: 2, desc: 'Punch x2 5s', act: () => { buffs.punchMult = 2; buffs.punchUntil = T + 5; } },
-    { name: 'Rempit Backup', icon: '🏍️', cd: 20, desc: 'Spawn 2 allies', act: () => { spawnHelper(player.position.clone().add(new THREE.Vector3(2, 0, 0)), 0xff6600); spawnHelper(player.position.clone().add(new THREE.Vector3(-2, 0, 0)), 0xff6600); } },
-    { name: 'Botol Pecah', icon: '🍾', cd: 10, desc: 'Damage nearest 15', act: () => { const e = getNearestEnemy(15); if (e) damageEnemy(e, 15); } },
-    { name: 'Motorcuri', icon: '🚴', cd: 15, desc: 'Speed x2 5s', act: () => { buffs.speed = 2; buffs.speedUntil = T + 5; } },
-    { name: 'Geng Besar', icon: '👥', cd: 30, desc: 'ULT: 3 allies', act: () => { for (let i = 0; i < 3; i++) spawnHelper(player.position.clone().add(new THREE.Vector3(Math.cos(i * 2) * 3, 0, Math.sin(i * 2) * 3)), 0xff6600); } },
+    { name: 'Tinju', icon: '🥊', cd: 2, act: () => { buffs.punchMult = 2; buffs.punchUntil = T + 5; } },
+    { name: 'Rempit Backup', icon: '🏍️', cd: 20, act: () => { spawnHelper(player.position.clone().add(new THREE.Vector3(2, 0, 0))); spawnHelper(player.position.clone().add(new THREE.Vector3(-2, 0, 0))); } },
+    { name: 'Botol Pecah', icon: '🍾', cd: 10, act: () => { const e = getNearestEnemy(15); if (e) damageEnemy(e, 15); } },
+    { name: 'Motorcuri', icon: '🚴', cd: 15, act: () => { buffs.speed = 2; buffs.speedUntil = T + 5; } },
+    { name: 'Geng Besar', icon: '👥', cd: 30, act: () => { for (let i = 0; i < 3; i++) spawnHelper(player.position.clone().add(new THREE.Vector3(Math.cos(i * 2) * 3, 0, Math.sin(i * 2) * 3))); } },
   ],
 };
 
@@ -105,7 +107,7 @@ document.querySelectorAll('.archetype-card').forEach(card => {
   };
 });
 
-// ===================== START GAME =====================
+// ===================== START =====================
 function startGame() {
   showScreen('game');
   buildScene();
@@ -121,7 +123,6 @@ function startGame() {
 function buildScene() {
   scene = new THREE.Scene();
 
-  // Gradient sky
   const skyCanvas = document.createElement('canvas');
   skyCanvas.width = 2; skyCanvas.height = 256;
   const sctx = skyCanvas.getContext('2d');
@@ -156,11 +157,14 @@ function buildScene() {
   sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
   scene.add(sun);
 
-  // Grass ground
-  scene.add(new THREE.Mesh(
+  // Ground
+  const groundMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(300, 300),
     new THREE.MeshStandardMaterial({ color: 0x4a7a4a })
-  ).rotateX(-Math.PI / 2)).receiveShadow = true;
+  );
+  groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.receiveShadow = true;
+  scene.add(groundMesh);
 
   // Road
   const road = new THREE.Mesh(
@@ -171,7 +175,6 @@ function buildScene() {
   road.receiveShadow = true;
   scene.add(road);
 
-  // Road dashes
   for (let i = -80; i <= 80; i += 8) {
     const d = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffcc }));
     d.position.set(i, 0.04, 0);
@@ -187,7 +190,7 @@ function buildScene() {
     scene.add(sw);
   });
 
-  // Buildings
+  // Buildings + colliders
   const bColors = [0xe8c39e, 0xc8d8e8, 0xf2d3b3, 0xb8c8d8, 0xe8d0a0, 0xd0b0a0, 0xa0c8b8];
   for (let i = 0; i < 8; i++) {
     const x = -35 + i * 10;
@@ -202,11 +205,19 @@ function buildScene() {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       scene.add(mesh);
+
+      // Collider
+      const box = new THREE.Box3(
+        new THREE.Vector3(x - w / 2, 0, 24 * side - d / 2),
+        new THREE.Vector3(x + w / 2, h, 24 * side + d / 2)
+      );
+      colliders.push(box);
+
       const winMat = new THREE.MeshBasicMaterial({ color: 0x2a3a5a });
-      const rows = Math.floor(h / 3), cols = 3;
-      for (let r = 0; r < rows; r++) for (let cI = 0; cI < cols; cI++) {
+      const rows = Math.floor(h / 3);
+      for (let r = 0; r < rows; r++) for (let cI = 0; cI < 3; cI++) {
         const win = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), winMat);
-        win.position.set(x - w / 2 + 1.5 + cI * (w - 3) / (cols - 1), 2.5 + r * 3, 24 * side + d / 2 * side + 0.01 * side);
+        win.position.set(x - w / 2 + 1.5 + cI * (w - 3) / 2, 2.5 + r * 3, 24 * side + d / 2 * side + 0.01 * side);
         scene.add(win);
       }
     });
@@ -218,14 +229,8 @@ function buildScene() {
     const z = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 5);
     makeTree(x, z);
   }
-
-  // Cars
   for (let i = 0; i < 6; i++) makeCar(-60 + i * 22 + Math.random() * 6, (Math.random() - 0.5) * 6, Math.random() * Math.PI * 2);
-
-  // Lamps
   for (let i = 0; i < 8; i++) { makeLamp(-70 + i * 20, 13); makeLamp(-70 + i * 20, -13); }
-
-  // Mamak stalls
   makeMamak(-8, 13);
   makeMamak(20, -13);
 
@@ -298,32 +303,50 @@ function buildPlayer() {
   hair.position.y = 2.1; player.add(hair);
   player.position.set(0, 0, 5);
   scene.add(player);
+
+  // Initialize camera at correct position so it doesn't fly in from origin
+  const tgt = player.position.clone(); tgt.y += CAM_HEIGHT;
+  const hd = CAM_DIST * Math.cos(pitch);
+  const vo = CAM_DIST * Math.sin(pitch);
+  camera.position.set(tgt.x + Math.sin(yaw) * hd, Math.max(0.5, tgt.y + vo), tgt.z + Math.cos(yaw) * hd);
+  camera.lookAt(tgt);
 }
 
-// ===================== ENEMIES =====================
+// ===================== ENEMIES (just 1) =====================
 function buildEnemies() {
-  const colors = [0xff6666, 0x66ff66, 0x6666ff, 0xffff66, 0xff66ff, 0x66ffff, 0xff9944, 0xaa66ff];
-  for (let i = 0; i < 10; i++) {
-    const e = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2, 4, 8), new THREE.MeshStandardMaterial({ color: colors[i % colors.length] }));
-    body.position.y = 1.2; body.castShadow = true; e.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffcc99 }));
-    head.position.y = 2.1; head.castShadow = true; e.add(head);
-    const ang = (i / 10) * Math.PI * 2;
-    const dist = 20 + Math.random() * 25;
-    e.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
-    e.userData = { hp: 30, maxHp: 30, speed: 2.3 + Math.random() * 0.8, stunUntil: 0, lastAttack: 0, alive: true };
-    scene.add(e);
-    enemies.push(e);
-  }
+  const e = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2, 4, 8), new THREE.MeshStandardMaterial({ color: 0xff5555 }));
+  body.position.y = 1.2; body.castShadow = true; e.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffcc99 }));
+  head.position.y = 2.1; head.castShadow = true; e.add(head);
+  // Angry eyebrows
+  const browMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const browL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.05), browMat);
+  browL.position.set(-0.12, 2.2, 0.32); e.add(browL);
+  const browR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.05), browMat);
+  browR.position.set(0.12, 2.2, 0.32); e.add(browR);
+
+  e.position.set(0, 0, -8);
+  e.userData = { hp: 60, maxHp: 60, speed: 2.8, stunUntil: 0, lastAttack: 0, alive: true };
+  scene.add(e);
+  enemies.push(e);
 }
 
-// ===================== ABILITY HELPERS =====================
+// ===================== HELPERS =====================
 function dashFwd(dist) {
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd);
   fwd.y = 0; fwd.normalize();
-  player.position.add(fwd.multiplyScalar(dist));
+  const next = player.position.clone().add(fwd.multiplyScalar(dist));
+  if (!collidesAt(next)) player.position.copy(next);
+}
+function collidesAt(pos) {
+  const pb = new THREE.Box3(
+    new THREE.Vector3(pos.x - 0.4, 0, pos.z - 0.4),
+    new THREE.Vector3(pos.x + 0.4, 3, pos.z + 0.4)
+  );
+  for (const b of colliders) if (pb.intersectsBox(b)) return true;
+  return false;
 }
 function getNearestEnemy(maxDist) {
   let best = null, bd = maxDist;
@@ -350,9 +373,9 @@ function spawnFx(pos, color) {
   scene.add(m);
   effects.push({ mesh: m, life: 0.6 });
 }
-function spawnHelper(pos, color) {
+function spawnHelper(pos) {
   const g = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1, 4, 8), new THREE.MeshStandardMaterial({ color }));
+  const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1, 4, 8), new THREE.MeshStandardMaterial({ color: 0xff6600 }));
   b.position.y = 1; g.add(b);
   g.position.copy(pos);
   scene.add(g);
@@ -361,7 +384,6 @@ function spawnHelper(pos, color) {
 
 // ===================== COMBAT =====================
 function punch() {
-  let hit = false;
   const dmg = 10 * buffs.punchMult;
   for (const e of enemies) {
     if (!e.userData.alive) continue;
@@ -369,17 +391,15 @@ function punch() {
       damageEnemy(e, dmg);
       const dir = e.position.clone().sub(player.position).normalize();
       e.position.add(dir.multiplyScalar(1));
-      hit = true;
     }
   }
   const fx = $('punch-fx');
   fx.classList.remove('punch'); void fx.offsetWidth; fx.classList.add('punch');
-  return hit;
 }
 
-function damageEnemy(e, dmg, silent) {
+function damageEnemy(e, dmg) {
   e.userData.hp -= dmg;
-  if (!silent) spawnFx(e.position, 0xff0000);
+  spawnFx(e.position, 0xff0000);
   if (e.userData.hp <= 0 && e.userData.alive) {
     e.userData.alive = false;
     e.visible = false;
@@ -390,6 +410,7 @@ function damageEnemy(e, dmg, silent) {
     S.money += reward;
     if (S.xp >= S.level * 30) { S.level++; S.xp = 0; showToast('⭐ LEVEL UP! Lvl ' + S.level); }
     updateHUD();
+    showToast('💀 Enemy down! +RM' + reward);
   }
 }
 
@@ -418,7 +439,7 @@ function buildAbilitiesUI() {
     const el = document.createElement('div');
     el.className = 'ability ready';
     el.innerHTML = `<span class="num">${i + 1}</span><span class="icon">${ab.icon}</span><div class="cooldown-text"></div>`;
-    el.title = ab.name + ': ' + ab.desc;
+    el.title = ab.name;
     el.onclick = () => activateAbility(i);
     container.appendChild(el);
   });
@@ -452,12 +473,13 @@ function addListeners() {
   addEventListener('mousemove', e => {
     if (document.pointerLockElement !== renderer.domElement) return;
     yaw -= e.movementX * 0.0025;
-    pitch -= e.movementY * 0.0025;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch));
+    // Mouse up = look up = pitch decreases (camera goes lower, looks up)
+    pitch += e.movementY * 0.0025;
+    pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
   });
 }
 
-// ===================== GAME LOOP =====================
+// ===================== LOOP =====================
 const clock = new THREE.Clock();
 
 function loop() {
@@ -482,7 +504,12 @@ function loop() {
   if (keys['KeyD']) move.add(camRight);
   if (keys['KeyA']) move.sub(camRight);
   if (move.length() > 0) move.normalize();
-  player.position.addScaledVector(move, SPEED * buffs.speed * dt);
+
+  const next = player.position.clone().addScaledVector(move, SPEED * buffs.speed * dt);
+  if (!collidesAt(next)) {
+    player.position.x = next.x;
+    player.position.z = next.z;
+  }
 
   // Jump
   if (keys['Space'] && onGround) { velY = JUMP; onGround = false; }
@@ -499,7 +526,7 @@ function loop() {
     player.rotation.y += diff * 0.2;
   }
 
-  // Cooldowns + UI
+  // Cooldowns
   const abilityEls = document.querySelectorAll('.ability');
   for (let i = 0; i < 5; i++) {
     if (abilityCD[i] > 0) {
@@ -515,14 +542,14 @@ function loop() {
     }
   }
 
-  // Enemies
-  let nearestEnemy = null, nearestDist = Infinity;
+  // Enemy AI
+  let nearest = null, nearestDist = Infinity;
   for (const e of enemies) {
     if (!e.userData.alive) continue;
     const d = player.position.distanceTo(e.position);
-    if (d < nearestDist) { nearestDist = d; nearestEnemy = e; }
+    if (d < nearestDist) { nearestDist = d; nearest = e; }
     if (T < e.userData.stunUntil) continue;
-    if (buffs.invisible && d < 20) continue;
+    if (buffs.invisible) continue;
     if (d < 25 && d > 1.5) {
       const dir = player.position.clone().sub(e.position);
       dir.y = 0; dir.normalize();
@@ -531,13 +558,14 @@ function loop() {
     }
     if (d < 2 && T - e.userData.lastAttack > 1.5) {
       e.userData.lastAttack = T;
-      S.hp -= 8;
+      S.hp -= 6;
       spawnFx(player.position, 0xff0000);
       updateHUD();
       if (S.hp <= 0) {
         S.hp = S.maxHp;
         S.money = Math.max(0, S.money - 5);
         player.position.set(0, 0, 5);
+        if (nearest) nearest.position.set(0, 0, -8);
         showToast('💀 Mati! Respawn (-RM5)');
         updateHUD();
       }
@@ -546,9 +574,9 @@ function loop() {
 
   // Enemy HUD
   const eh = $('enemy-hud');
-  if (nearestEnemy && nearestDist < 15) {
+  if (nearest && nearestDist < 15) {
     eh.classList.add('show');
-    eh.innerHTML = `<div class="enemy-name">ENEMY</div><div class="enemy-hp-track"><div class="enemy-hp-fill" style="width:${nearestEnemy.userData.hp / nearestEnemy.userData.maxHp * 100}%"></div></div>`;
+    eh.innerHTML = `<div class="enemy-name">ENEMY</div><div class="enemy-hp-track"><div class="enemy-hp-fill" style="width:${nearest.userData.hp / nearest.userData.maxHp * 100}%"></div></div>`;
   } else eh.classList.remove('show');
 
   // Helpers
@@ -565,7 +593,7 @@ function loop() {
     if (best) {
       const dir = best.position.clone().sub(h.mesh.position); dir.y = 0;
       if (dir.length() > 1.5) { dir.normalize(); h.mesh.position.addScaledVector(dir, 3 * dt); }
-      else damageEnemy(best, 5 * dt, true);
+      else damageEnemy(best, 5 * dt);
     }
   }
 
@@ -578,16 +606,18 @@ function loop() {
     fx.mesh.scale.setScalar(1 + (0.6 - fx.life) * 2);
   }
 
-  // Camera
-  const target = player.position.clone(); target.y += 1.6;
-  const hd = 8 * Math.cos(pitch), vo = 8 * Math.sin(pitch);
+  // Camera — standard third-person: camera ABOVE target when pitch > 0
+  const tgt = player.position.clone();
+  tgt.y += CAM_HEIGHT;
+  const hd = CAM_DIST * Math.cos(pitch);
+  const vo = CAM_DIST * Math.sin(pitch);
   const desired = new THREE.Vector3(
-    target.x + Math.sin(yaw) * hd,
-    target.y - vo,
-    target.z + Math.cos(yaw) * hd
+    tgt.x + Math.sin(yaw) * hd,
+    Math.max(0.5, tgt.y + vo),   // camera above (or clamp to 0.5 if looking up)
+    tgt.z + Math.cos(yaw) * hd
   );
   camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
-  camera.lookAt(target);
+  camera.lookAt(tgt);
 
   renderer.render(scene, camera);
 }
