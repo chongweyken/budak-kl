@@ -5,182 +5,136 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BUDak KL — Play</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { overflow: hidden; background: #87ceeb; font-family: 'Inter', sans-serif; }
-    canvas { display: block; }
-
-    /* HUD */
-    #hud {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
-      pointer-events: none;
-      z-index: 10;
-    }
-    .hud-panel {
-      background: rgba(11, 16, 38, 0.85);
-      border: 2px solid #ffcc00;
-      border-radius: 10px;
-      padding: 8px 14px;
-      color: #fff;
-      font-weight: 700;
-      font-size: 14px;
-    }
-    #hud-money { color: #66ff66; }
-    #hud-level { color: #ffcc00; }
-
-    /* Ability bar */
-    #abilities {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 8px;
-      z-index: 10;
-    }
-    .ability {
-      width: 56px;
-      height: 56px;
-      background: rgba(11, 16, 38, 0.9);
-      border: 2px solid #3a4570;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-      color: #666;
-      position: relative;
-    }
-    .ability .num {
-      position: absolute;
-      top: 2px;
-      left: 4px;
-      font-size: 10px;
-      color: #ffcc00;
-      font-weight: 800;
-    }
-
-    /* Dialogue */
-    #dialogue {
-      position: fixed;
-      bottom: 100px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(11, 16, 38, 0.95);
-      border: 3px solid #ffcc00;
-      border-radius: 14px;
-      padding: 16px 24px;
-      color: #fff;
-      max-width: 560px;
-      width: 90%;
-      opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      pointer-events: none;
-      z-index: 20;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
-    }
-    #dialogue.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-    #dialogue-name {
-      color: #ffcc00;
-      font-weight: 800;
-      font-size: 14px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 6px;
-    }
-    #dialogue-text { font-size: 16px; line-height: 1.4; }
-
-    /* Hints */
-    #hints {
-      position: fixed;
-      top: 70px;
-      right: 16px;
-      background: rgba(11, 16, 38, 0.85);
-      border: 2px solid #3a4570;
-      border-radius: 10px;
-      padding: 10px 14px;
-      color: #a8b0c8;
-      font-size: 12px;
-      line-height: 1.6;
-      z-index: 10;
-    }
-    #hints b { color: #ffcc00; }
-
-    /* Loading */
-    #loading {
-      position: fixed;
-      inset: 0;
-      background: #0b1026;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      z-index: 100;
-      color: #fff;
-    }
-    #loading h1 {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 4rem;
-      color: #ffcc00;
-      letter-spacing: 4px;
-    }
-    #loading p { color: #a8b0c8; margin-top: 8px; }
-
-    .back-link {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #fff;
-      background: rgba(11, 16, 38, 0.85);
-      border: 2px solid #3a4570;
-      padding: 6px 16px;
-      border-radius: 20px;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-      z-index: 10;
-    }
-    .back-link:hover { border-color: #ffcc00; color: #ffcc00; }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="loading">
+  <div id="loading-screen">
     <h1>BUDak KL</h1>
-    <p>Loading Chow Kit...</p>
+    <p>Loading...</p>
   </div>
 
-  <a href="index.html" class="back-link">← Balik</a>
+  <!-- ========== SCREEN 1: CHARACTER CUSTOMIZATION ========== -->
+  <div id="customize-screen" class="menu-screen hidden">
+    <div class="menu-panel">
+      <h1 class="menu-title">BUDak KL</h1>
+      <p class="menu-subtitle">Cipta karakter kau</p>
 
-  <div id="hud">
-    <div class="hud-panel">💰 <span id="hud-money">RM 3.50</span></div>
-    <div class="hud-panel">⭐ Lvl <span id="hud-level">1</span></div>
+      <div class="customize-preview">
+        <div id="preview-character">
+          <div class="preview-head" id="preview-head"></div>
+          <div class="preview-body" id="preview-body"></div>
+          <div class="preview-hair" id="preview-hair"></div>
+        </div>
+      </div>
+
+      <div class="customize-controls">
+        <div class="control-row">
+          <label>Warna kulit</label>
+          <div class="swatches" id="skin-swatches"></div>
+        </div>
+        <div class="control-row">
+          <label>Warna baju</label>
+          <div class="swatches" id="shirt-swatches"></div>
+        </div>
+        <div class="control-row">
+          <label>Rambut</label>
+          <div class="swatches" id="hair-swatches"></div>
+        </div>
+      </div>
+
+      <button id="to-archetype-btn" class="menu-btn">Seterusnya →</button>
+    </div>
   </div>
 
-  <div id="hints">
-    <b>WASD</b> move · <b>Space</b> jump<br />
-    <b>Click</b> to look · <b>Esc</b> to release
+  <!-- ========== SCREEN 2: ARCHETYPE SELECT ========== -->
+  <div id="archetype-screen" class="menu-screen hidden">
+    <div class="menu-panel wide">
+      <h1 class="menu-title">Pilih Gaya Kau</h1>
+      <p class="menu-subtitle">Setiap archetype ada 5 ability unik</p>
+
+      <div class="archetype-grid">
+        <button class="archetype-card" data-arch="athlete">
+          <div class="arch-emoji">🏃</div>
+          <h3>Athlete</h3>
+          <p class="arch-desc">Lari laju, lompat tinggi, tak boleh tangkap.</p>
+          <div class="arch-abilities">
+            <span>Sprint</span><span>Lompat Pagar</span><span>Slide Tackle</span><span>Baling Kasut</span><span>Lari Dari Polis</span>
+          </div>
+        </button>
+
+        <button class="archetype-card" data-arch="art">
+          <div class="arch-emoji">🎨</div>
+          <h3>Art Stream</h3>
+          <p class="arch-desc">Viral, distraction, dan chaos.</p>
+          <div class="arch-abilities">
+            <span>Spray Can</span><span>Busk</span><span>Viral Clip</span><span>Mural</span><span>Pameran Seni</span>
+          </div>
+        </button>
+
+        <button class="archetype-card" data-arch="science">
+          <div class="arch-emoji">🔬</div>
+          <h3>Science</h3>
+          <p class="arch-desc">Hack, kimia, dan gadget.</p>
+          <div class="arch-abilities">
+            <span>Hack CCTV</span><span>Smoke Bomb</span><span>Siren Palsu</span><span>EMP</span><span>Hack LRT</span>
+          </div>
+        </button>
+
+        <button class="archetype-card" data-arch="politics">
+          <div class="arch-emoji">🏛️</div>
+          <h3>Politics</h3>
+          <p class="arch-desc">Ceramah, janji, dan pengaruh.</p>
+          <div class="arch-abilities">
+            <span>Ceramah</span><span>Janji Manis</span><span>Fake Saman</span><span>Bribe</span><span>Pilihan Raya</span>
+          </div>
+        </button>
+
+        <button class="archetype-card" data-arch="gang">
+          <div class="arch-emoji">🥷</div>
+          <h3>Street Gang</h3>
+          <p class="arch-desc">Tinju, geng, dan intimidasi.</p>
+          <div class="arch-abilities">
+            <span>Tinju</span><span>Rempit Backup</span><span>Botol</span><span>Motorcuri</span><span>Geng Besar</span>
+          </div>
+        </button>
+      </div>
+    </div>
   </div>
 
-  <div id="abilities">
-    <div class="ability"><span class="num">1</span>🏃</div>
-    <div class="ability"><span class="num">2</span>🎨</div>
-    <div class="ability"><span class="num">3</span>🔬</div>
-    <div class="ability"><span class="num">4</span>🏛️</div>
-    <div class="ability"><span class="num">5</span>🥷</div>
-  </div>
+  <!-- ========== SCREEN 3: THE GAME ========== -->
+  <div id="game-screen" class="hidden">
+    <a href="index.html" class="back-link">← Balik</a>
 
-  <div id="dialogue">
-    <div id="dialogue-name">NPC</div>
-    <div id="dialogue-text">...</div>
+    <div id="hud">
+      <div class="hud-panel">💰 <span id="hud-money">RM 3.50</span></div>
+      <div class="hud-panel">⭐ Lvl <span id="hud-level">1</span></div>
+      <div class="hud-panel" id="hud-arch">🏃 Athlete</div>
+    </div>
+
+    <div id="hints">
+      <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> look<br />
+      <b>Left Click</b> punch · <b>1–5</b> abilities
+    </div>
+
+    <!-- Ability bar with cooldowns -->
+    <div id="abilities">
+      <div class="ability" data-slot="0"><span class="num">1</span><span class="icon">—</span><div class="cooldown"></div></div>
+      <div class="ability" data-slot="1"><span class="num">2</span><span class="icon">—</span><div class="cooldown"></div></div>
+      <div class="ability" data-slot="2"><span class="num">3</span><span class="icon">—</span><div class="cooldown"></div></div>
+      <div class="ability" data-slot="3"><span class="num">4</span><span class="icon">—</span><div class="cooldown"></div></div>
+      <div class="ability" data-slot="4"><span class="num">5</span><span class="icon">—</span><div class="cooldown"></div></div>
+    </div>
+
+    <div id="dialogue">
+      <div id="dialogue-name">NPC</div>
+      <div id="dialogue-text">...</div>
+    </div>
+
+    <!-- Crosshair -->
+    <div id="crosshair">+</div>
+
+    <!-- Punch indicator -->
+    <div id="punch-fx"></div>
   </div>
 
   <script type="module" src="game.js"></script>
