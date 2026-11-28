@@ -4,41 +4,55 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BUDak KL — Play</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="loading-screen">
+    <div class="loader-ring"></div>
     <h1>BUDak KL</h1>
-    <p>Loading...</p>
+    <p>Menunggu di Chow Kit...</p>
   </div>
 
-  <!-- ========== SCREEN 1: CHARACTER CUSTOMIZATION ========== -->
+  <!-- CUSTOMIZE -->
   <div id="customize-screen" class="menu-screen hidden">
+    <div class="menu-bg-deco"></div>
     <div class="menu-panel">
-      <h1 class="menu-title">BUDak KL</h1>
-      <p class="menu-subtitle">Cipta karakter kau</p>
-
-      <div class="customize-preview">
-        <div id="preview-character">
-          <div class="preview-head" id="preview-head"></div>
-          <div class="preview-body" id="preview-body"></div>
-          <div class="preview-hair" id="preview-hair"></div>
-        </div>
+      <div class="menu-header">
+        <p class="menu-eyebrow">🇲🇾 Bab 1 · Chow Kit</p>
+        <h1 class="menu-title">Cipta Karakter</h1>
+        <p class="menu-subtitle">Siapa kau sebelum kena halau dari rumah?</p>
       </div>
 
-      <div class="customize-controls">
-        <div class="control-row">
-          <label>Warna kulit</label>
-          <div class="swatches" id="skin-swatches"></div>
+      <div class="customize-layout">
+        <div class="customize-preview">
+          <div id="preview-character">
+            <div class="prev-hair" id="preview-hair"></div>
+            <div class="prev-head" id="preview-head">
+              <div class="prev-eye left"></div>
+              <div class="prev-eye right"></div>
+              <div class="prev-mouth"></div>
+            </div>
+            <div class="prev-body" id="preview-body"></div>
+          </div>
+          <div class="preview-shadow"></div>
         </div>
-        <div class="control-row">
-          <label>Warna baju</label>
-          <div class="swatches" id="shirt-swatches"></div>
-        </div>
-        <div class="control-row">
-          <label>Rambut</label>
-          <div class="swatches" id="hair-swatches"></div>
+
+        <div class="customize-controls">
+          <div class="control-row">
+            <label>Warna kulit</label>
+            <div class="swatches" id="skin-swatches"></div>
+          </div>
+          <div class="control-row">
+            <label>Warna baju</label>
+            <div class="swatches" id="shirt-swatches"></div>
+          </div>
+          <div class="control-row">
+            <label>Rambut</label>
+            <div class="swatches" id="hair-swatches"></div>
+          </div>
         </div>
       </div>
 
@@ -46,95 +60,104 @@
     </div>
   </div>
 
-  <!-- ========== SCREEN 2: ARCHETYPE SELECT ========== -->
+  <!-- ARCHETYPE -->
   <div id="archetype-screen" class="menu-screen hidden">
+    <div class="menu-bg-deco"></div>
     <div class="menu-panel wide">
-      <h1 class="menu-title">Pilih Gaya Kau</h1>
-      <p class="menu-subtitle">Setiap archetype ada 5 ability unik</p>
+      <div class="menu-header">
+        <p class="menu-eyebrow">🇲🇾 Pilih Jalan Kau</p>
+        <h1 class="menu-title">Pilih Archetype</h1>
+        <p class="menu-subtitle">Setiap satu ada 5 ability unik</p>
+      </div>
 
       <div class="archetype-grid">
         <button class="archetype-card" data-arch="athlete">
           <div class="arch-emoji">🏃</div>
           <h3>Athlete</h3>
-          <p class="arch-desc">Lari laju, lompat tinggi, tak boleh tangkap.</p>
+          <p class="arch-desc">Lari laju. Tak boleh tangkap.</p>
           <div class="arch-abilities">
-            <span>Sprint</span><span>Lompat Pagar</span><span>Slide Tackle</span><span>Baling Kasut</span><span>Lari Dari Polis</span>
+            <span>Sprint</span><span>Lompat</span><span>Slide</span><span>Kasut</span><span>Lari Polis</span>
           </div>
         </button>
 
         <button class="archetype-card" data-arch="art">
           <div class="arch-emoji">🎨</div>
           <h3>Art Stream</h3>
-          <p class="arch-desc">Viral, distraction, dan chaos.</p>
+          <p class="arch-desc">Viral, distraction, chaos.</p>
           <div class="arch-abilities">
-            <span>Spray Can</span><span>Busk</span><span>Viral Clip</span><span>Mural</span><span>Pameran Seni</span>
+            <span>Spray</span><span>Busk</span><span>Viral</span><span>Mural</span><span>Pameran</span>
           </div>
         </button>
 
         <button class="archetype-card" data-arch="science">
           <div class="arch-emoji">🔬</div>
           <h3>Science</h3>
-          <p class="arch-desc">Hack, kimia, dan gadget.</p>
+          <p class="arch-desc">Hack, kimia, gadget.</p>
           <div class="arch-abilities">
-            <span>Hack CCTV</span><span>Smoke Bomb</span><span>Siren Palsu</span><span>EMP</span><span>Hack LRT</span>
+            <span>Hack</span><span>Smoke</span><span>Siren</span><span>EMP</span><span>LRT</span>
           </div>
         </button>
 
         <button class="archetype-card" data-arch="politics">
           <div class="arch-emoji">🏛️</div>
           <h3>Politics</h3>
-          <p class="arch-desc">Ceramah, janji, dan pengaruh.</p>
+          <p class="arch-desc">Ceramah, janji, pengaruh.</p>
           <div class="arch-abilities">
-            <span>Ceramah</span><span>Janji Manis</span><span>Fake Saman</span><span>Bribe</span><span>Pilihan Raya</span>
+            <span>Ceramah</span><span>Janji</span><span>Saman</span><span>Bribe</span><span>Pilihan Raya</span>
           </div>
         </button>
 
         <button class="archetype-card" data-arch="gang">
           <div class="arch-emoji">🥷</div>
           <h3>Street Gang</h3>
-          <p class="arch-desc">Tinju, geng, dan intimidasi.</p>
+          <p class="arch-desc">Tinju, geng, intimidasi.</p>
           <div class="arch-abilities">
-            <span>Tinju</span><span>Rempit Backup</span><span>Botol</span><span>Motorcuri</span><span>Geng Besar</span>
+            <span>Tinju</span><span>Rempit</span><span>Botol</span><span>Motor</span><span>Geng Besar</span>
           </div>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========== SCREEN 3: THE GAME ========== -->
+  <!-- GAME -->
   <div id="game-screen" class="hidden">
     <a href="index.html" class="back-link">← Balik</a>
 
     <div id="hud">
-      <div class="hud-panel">💰 <span id="hud-money">RM 3.50</span></div>
-      <div class="hud-panel">⭐ Lvl <span id="hud-level">1</span></div>
+      <div class="hud-panel">
+        <span class="hud-icon">💰</span>
+        <span id="hud-money">RM 3.50</span>
+      </div>
+      <div class="hud-panel">
+        <span class="hud-icon">⭐</span>
+        <span id="hud-level">Lvl 1</span>
+      </div>
       <div class="hud-panel" id="hud-arch">🏃 Athlete</div>
     </div>
 
-    <div id="hints">
-      <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> look<br />
-      <b>Left Click</b> punch · <b>1–5</b> abilities
+    <div id="enemy-hud"></div>
+
+    <div id="health-bar">
+      <div class="hp-label">HP</div>
+      <div class="hp-track"><div class="hp-fill" id="hp-fill"></div></div>
+      <div class="hp-text" id="hp-text">100 / 100</div>
     </div>
 
-    <!-- Ability bar with cooldowns -->
-    <div id="abilities">
-      <div class="ability" data-slot="0"><span class="num">1</span><span class="icon">—</span><div class="cooldown"></div></div>
-      <div class="ability" data-slot="1"><span class="num">2</span><span class="icon">—</span><div class="cooldown"></div></div>
-      <div class="ability" data-slot="2"><span class="num">3</span><span class="icon">—</span><div class="cooldown"></div></div>
-      <div class="ability" data-slot="3"><span class="num">4</span><span class="icon">—</span><div class="cooldown"></div></div>
-      <div class="ability" data-slot="4"><span class="num">5</span><span class="icon">—</span><div class="cooldown"></div></div>
+    <div id="hints">
+      <b>WASD</b> gerak · <b>Space</b> lompat<br>
+      <b>Left-click</b> tumbuk · <b>1–5</b> ability
     </div>
+
+    <div id="abilities"></div>
 
     <div id="dialogue">
       <div id="dialogue-name">NPC</div>
       <div id="dialogue-text">...</div>
     </div>
 
-    <!-- Crosshair -->
-    <div id="crosshair">+</div>
-
-    <!-- Punch indicator -->
+    <div id="crosshair">✚</div>
     <div id="punch-fx"></div>
+    <div id="toast"></div>
   </div>
 
   <script type="module" src="game.js"></script>
