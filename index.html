@@ -4,46 +4,112 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BUDak KL — Malaysian Open-World Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <h1>BUDak KL</h1>
-    <p class="tagline">Kicked out of the house. KL is yours for the taking. <em>(Prototype)</em></p>
-    <a href="play.html" class="play-btn">▶ PLAY NOW</a>
-    <p class="small">Made in Malaysia 🇲🇾 · Runs in your browser · Free</p>
+  <!-- Batik-inspired top border -->
+  <div class="batik-strip"></div>
+
+  <header class="hero">
+    <!-- KL skyline silhouette (SVG) -->
+    <div class="skyline" aria-hidden="true">
+      <svg viewBox="0 0 1200 200" preserveAspectRatio="none">
+        <!-- KL Tower -->
+        <rect x="80" y="90" width="14" height="110" fill="#0b1026"/>
+        <rect x="70" y="120" width="34" height="14" fill="#0b1026"/>
+        <polygon points="87,90 82,70 92,70" fill="#0b1026"/>
+        <!-- Petronas Twin Towers -->
+        <rect x="430" y="40" width="22" height="160" fill="#0b1026"/>
+        <rect x="470" y="40" width="22" height="160" fill="#0b1026"/>
+        <polygon points="441,40 436,15 446,15" fill="#0b1026"/>
+        <polygon points="481,40 476,15 486,15" fill="#0b1026"/>
+        <rect x="452" y="90" width="18" height="8" fill="#0b1026"/>
+        <!-- Merdeka 118 -->
+        <rect x="700" y="30" width="16" height="170" fill="#0b1026"/>
+        <polygon points="708,30 704,5 712,5" fill="#0b1026"/>
+        <!-- Generic buildings -->
+        <rect x="180" y="120" width="40" height="80" fill="#0b1026"/>
+        <rect x="230" y="100" width="30" height="100" fill="#0b1026"/>
+        <rect x="280" y="140" width="50" height="60" fill="#0b1026"/>
+        <rect x="340" y="110" width="36" height="90" fill="#0b1026"/>
+        <rect x="520" y="130" width="44" height="70" fill="#0b1026"/>
+        <rect x="580" y="150" width="60" height="50" fill="#0b1026"/>
+        <rect x="650" y="120" width="34" height="80" fill="#0b1026"/>
+        <rect x="740" y="140" width="50" height="60" fill="#0b1026"/>
+        <rect x="800" y="100" width="40" height="100" fill="#0b1026"/>
+        <rect x="860" y="130" width="56" height="70" fill="#0b1026"/>
+        <rect x="930" y="110" width="30" height="90" fill="#0b1026"/>
+        <rect x="980" y="150" width="70" height="50" fill="#0b1026"/>
+        <rect x="1060" y="120" width="40" height="80" fill="#0b1026"/>
+        <rect x="1110" y="140" width="50" height="60" fill="#0b1026"/>
+      </svg>
+    </div>
+
+    <div class="hero-content">
+      <p class="eyebrow">🇲🇾 A Malaysian Open-World Adventure</p>
+      <h1>BUDak <span>KL</span></h1>
+      <p class="tagline">Kena halau dari rumah. Now the whole city is your playground.<br /><em>Lebuh raya, mamak, LRT, and chaos.</em></p>
+      <div class="cta-row">
+        <a href="play.html" class="play-btn">▶ MULA MAIN</a>
+        <a href="#about" class="ghost-btn">What is this?</a>
+      </div>
+      <p class="small">Made in Malaysia · Runs in your browser · Free</p>
+    </div>
   </header>
 
-  <section id="about">
-    <h2>What is BUDak KL?</h2>
-    <p>
-      A comedic open-world game set in Kuala Lumpur. You've been kicked out of your house
-      by your parents, and now you must survive in the city — do missions, level up,
-      and take over the town. Dodge police, get famous on social media, and learn
-      hilarious Malaysian-themed abilities.
-    </p>
-    <p><strong>Current status:</strong> Phase 1 prototype — walk around Chow Kit.</p>
-  </section>
+  <div class="batik-strip bottom"></div>
 
-  <section id="howto">
-    <h2>How to Play</h2>
-    <ul>
-      <li><strong>W A S D</strong> — Move</li>
-      <li><strong>Space</strong> — Jump</li>
-      <li><strong>Mouse</strong> — Look around</li>
-      <li><strong>1 – 5</strong> — Use abilities (once unlocked)</li>
-    </ul>
-  </section>
+  <main>
+    <section id="about" class="card">
+      <h2><span class="flag-dot"></span> Apa Itu BUDak KL?</h2>
+      <p>
+        A comedic open-world game set in <strong>Kuala Lumpur</strong>. You've been kicked out
+        of your house by your parents, and now you must survive in the city —
+        do missions, level up, and take over the town.
+      </p>
+      <p>
+        Dodge the <strong>polis</strong>, get famous on <strong>social media</strong>, and
+        unlock hilarious Malaysian-themed abilities. From Chow Kit to KLCC — the city is yours.
+      </p>
+      <p class="status-pill">🛠️ Status: Phase 1 prototype — walk around Chow Kit</p>
+    </section>
 
-  <section id="devlog">
-    <h2>Devlog</h2>
-    <ul class="log">
-      <li><strong>Day 1</strong> — Website launched. Game prototype coming soon.</li>
-    </ul>
-  </section>
+    <section id="howto" class="card">
+      <h2><span class="flag-dot"></span> How to Play</h2>
+      <div class="keys">
+        <div class="key-row"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span><span class="key-desc">Move around</span></div>
+        <div class="key-row"><span class="kbd wide">Space</span><span class="key-desc">Jump</span></div>
+        <div class="key-row"><span class="kbd wide">Mouse</span><span class="key-desc">Look around</span></div>
+        <div class="key-row"><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span><span class="kbd">5</span><span class="key-desc">Use abilities</span></div>
+      </div>
+    </section>
+
+    <section id="archetypes" class="card">
+      <h2><span class="flag-dot"></span> 5 Ways to Play</h2>
+      <div class="arch-grid">
+        <div class="arch"><div class="arch-emoji">🏃</div><strong>Athlete</strong><span>Fast. Dodge. Outrun the polis.</span></div>
+        <div class="arch"><div class="arch-emoji">🎨</div><strong>Art Stream</strong><span>Viral clips. Distractions. Chaos.</span></div>
+        <div class="arch"><div class="arch-emoji">🔬</div><strong>Science</strong><span>Hack CCTV. Fake sirens. Trains.</span></div>
+        <div class="arch"><div class="arch-emoji">🏛️</div><strong>Politics</strong><span>Ceramah. Bribes. Elections.</span></div>
+        <div class="arch"><div class="arch-emoji">🥷</div><strong>Street Gang</strong><span>Tinju. Rempit backup. Geng besar.</span></div>
+      </div>
+    </section>
+
+    <section id="devlog" class="card">
+      <h2><span class="flag-dot"></span> Devlog</h2>
+      <ul class="log">
+        <li><strong>Day 1</strong> — Website launched with Malaysian theme. Play button fixed. 🇲🇾</li>
+      </ul>
+    </section>
+  </main>
 
   <footer>
-    <p>BUDak KL · Fan-made Malaysian game prototype · 🇲🇾</p>
+    <p class="footer-flag">🇲🇾</p>
+    <p>BUDak KL · Fan-made Malaysian game prototype</p>
+    <p class="small">Made with <span class="heart">❤</span> in Kuala Lumpur</p>
   </footer>
 </body>
 </html>
