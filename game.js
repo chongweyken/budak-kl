@@ -290,8 +290,8 @@ function animate() {
 
   const move = new THREE.Vector3();
   // REVERSED per your request: W goes toward camera-look direction
-  if (keys['KeyW']) move.sub(forward);
-  if (keys['KeyS']) move.add(forward);
+  if (keys['KeyS']) move.sub(forward);
+  if (keys['KeyW']) move.add(forward);
   if (keys['KeyD']) move.add(right);
   if (keys['KeyA']) move.sub(right);
   if (move.length() > 0) move.normalize();
