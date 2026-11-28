@@ -1,6 +1,5 @@
 // ============================================================
-// BUDak KL — Phase 2.1 (camera fix)
-// Third-person orbit camera + corrected WASD
+// BUDak KL — Phase 2.2 (WASD + vertical camera fixed)
 // ============================================================
 
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
@@ -22,7 +21,6 @@ document.body.appendChild(renderer.domElement);
 
 // ---------- LIGHTING ----------
 scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 0.9));
-
 const sun = new THREE.DirectionalLight(0xfff2cc, 1.2);
 sun.position.set(30, 60, 20);
 sun.castShadow = true;
@@ -42,7 +40,6 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// Sidewalks
 const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9a9a9a });
 const sw1 = new THREE.Mesh(new THREE.BoxGeometry(200, 0.2, 8), sidewalkMat);
 sw1.position.set(0, 0.1, 14);
@@ -50,7 +47,6 @@ sw1.receiveShadow = true;
 scene.add(sw1);
 const sw2 = sw1.clone(); sw2.position.z = -14; scene.add(sw2);
 
-// Road dashes
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffcc });
 for (let i = -80; i <= 80; i += 8) {
   const dash = new THREE.Mesh(new THREE.BoxGeometry(4, 0.01, 0.4), lineMat);
@@ -102,8 +98,10 @@ makeBuilding(30, -20, 12, 10, 16, buildingColors[3]);
 // ---------- MAMAK STALLS ----------
 function makeMamakStall(x, z) {
   const group = new THREE.Group();
-  const tableMat = new THREE.MeshStandardMaterial({ color: 0xcc3333 });
-  const table = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 2), tableMat);
+  const table = new THREE.Mesh(
+    new THREE.BoxGeometry(3, 0.15, 2),
+    new THREE.MeshStandardMaterial({ color: 0xcc3333 })
+  );
   table.position.y = 1;
   table.castShadow = true;
   group.add(table);
@@ -121,7 +119,6 @@ function makeMamakStall(x, z) {
   umb.position.y = 3.2;
   umb.castShadow = true;
   group.add(umb);
-
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), legMat);
   pole.position.y = 1.5;
   group.add(pole);
@@ -135,7 +132,6 @@ makeMamakStall(0, -12);
 
 // ---------- PLAYER ----------
 const player = new THREE.Group();
-
 const body = new THREE.Mesh(
   new THREE.CapsuleGeometry(0.4, 1.2, 4, 8),
   new THREE.MeshStandardMaterial({ color: 0xcc3333 })
@@ -152,7 +148,7 @@ head.position.y = 2.1;
 head.castShadow = true;
 player.add(head);
 
-// Facing indicator (nose) so you can see which way player looks
+// "Nose" cone so you can see facing direction
 const nose = new THREE.Mesh(
   new THREE.ConeGeometry(0.1, 0.3, 8),
   new THREE.MeshStandardMaterial({ color: 0x000000 })
@@ -195,18 +191,18 @@ for (const d of npcData) {
 }
 
 // ============================================================
-// THIRD-PERSON ORBIT CAMERA
+// THIRD-PERSON CAMERA — FIXED
 // ============================================================
-// yaw  = horizontal angle around the player (mouse X)
-// pitch = vertical angle (mouse Y), clamped
-// The camera sits BEHIND the player at a fixed distance.
+// yaw   : horizontal orbit angle (mouse X)
+// pitch : vertical orbit angle (mouse Y), 0 = level, positive = camera BELOW target looking UP
+// We define it so that moving mouse UP tilts the camera to look UP at the player.
 // ============================================================
-let yaw = 0;         // radians, 0 = looking down -Z
-let pitch = 0.35;    // radians, 0 = level, positive = looking slightly down
-const PITCH_MIN = -0.3;
+let yaw = 0;
+let pitch = 0.35;
+const PITCH_MIN = -1.2;
 const PITCH_MAX = 1.2;
 const CAM_DISTANCE = 8;
-const CAM_HEIGHT_TARGET = 1.6; // aim at player chest height
+const CAM_HEIGHT_TARGET = 1.6;
 
 // ---------- INPUT ----------
 const keys = {};
@@ -222,10 +218,9 @@ renderer.domElement.addEventListener('click', () => {
 
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== renderer.domElement) return;
-  // Mouse X rotates camera around player
   yaw -= e.movementX * 0.0025;
-  // Mouse Y tilts camera up/down (clamped so you never flip over)
-  pitch += e.movementY * 0.0025;
+  // FIXED: pitch sign flipped so mouse-up looks up, mouse-down looks down
+  pitch -= e.movementY * 0.0025;
   pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
 });
 
@@ -249,7 +244,6 @@ const dialogueEl = document.getElementById('dialogue');
 const dialogueName = document.getElementById('dialogue-name');
 const dialogueText = document.getElementById('dialogue-text');
 let activeNPC = null;
-
 function showDialogue(npc) {
   dialogueName.textContent = npc.userData.name;
   dialogueText.textContent = npc.userData.line;
@@ -266,19 +260,19 @@ const camTarget = new THREE.Vector3();
 const camDesired = new THREE.Vector3();
 
 function updateCamera(dt) {
-  // The point the camera orbits around (player chest)
   camTarget.copy(player.position);
   camTarget.y += CAM_HEIGHT_TARGET;
 
-  // Spherical offset behind the player based on yaw & pitch
+  // FIXED: when pitch is 0 -> camera is level behind player
+  //        when pitch > 0 -> camera drops lower and looks UP
+  //        when pitch < 0 -> camera rises and looks DOWN
   const horizDist = CAM_DISTANCE * Math.cos(pitch);
   const vertOffset = CAM_DISTANCE * Math.sin(pitch);
 
   camDesired.x = camTarget.x + Math.sin(yaw) * horizDist;
   camDesired.z = camTarget.z + Math.cos(yaw) * horizDist;
-  camDesired.y = camTarget.y + vertOffset;
+  camDesired.y = camTarget.y - vertOffset;   // <-- FIXED sign
 
-  // Smooth follow
   camera.position.lerp(camDesired, 1 - Math.pow(0.001, dt));
   camera.lookAt(camTarget);
 }
@@ -290,21 +284,19 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  // --- Movement directions relative to camera yaw ---
-  // Camera looks toward -Z rotated by yaw.
-  // Forward (W) = direction camera is facing, projected on ground.
-  // Right (D)  = 90° clockwise from forward.
-  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  // FIXED: WASD directions — W now moves forward relative to camera
+  const forward = new THREE.Vector3( Math.sin(yaw), 0,  Math.cos(yaw)); // toward camera
   const right   = new THREE.Vector3( Math.cos(yaw), 0, -Math.sin(yaw));
 
   const move = new THREE.Vector3();
+  // REVERSED per your request: W goes toward camera-look direction
   if (keys['KeyW']) move.add(forward);
   if (keys['KeyS']) move.sub(forward);
   if (keys['KeyD']) move.add(right);
   if (keys['KeyA']) move.sub(right);
   if (move.length() > 0) move.normalize();
 
-  // --- Horizontal movement + collision ---
+  // Horizontal movement + collision
   const nextPos = player.position.clone().add(move.clone().multiplyScalar(SPEED * dt));
   const playerBox = new THREE.Box3(
     new THREE.Vector3(nextPos.x - 0.4, nextPos.y, nextPos.z - 0.4),
@@ -319,7 +311,7 @@ function animate() {
     player.position.z = nextPos.z;
   }
 
-  // --- Jump / gravity ---
+  // Jump / gravity
   if (keys['Space'] && isOnGround) {
     velocityY = JUMP_POWER;
     isOnGround = false;
@@ -332,7 +324,7 @@ function animate() {
     isOnGround = true;
   }
 
-  // --- Rotate player body to face movement direction ---
+  // Rotate player body to face movement direction
   if (move.length() > 0.1) {
     const targetAngle = Math.atan2(move.x, move.z);
     let diff = targetAngle - player.rotation.y;
@@ -341,7 +333,7 @@ function animate() {
     player.rotation.y += diff * 0.25;
   }
 
-  // --- NPC proximity ---
+  // NPC proximity
   let nearest = null;
   let nearestDist = 3;
   for (const npc of npcs) {
@@ -364,5 +356,4 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ---------- HIDE LOADING ----------
 document.getElementById('loading')?.remove();
