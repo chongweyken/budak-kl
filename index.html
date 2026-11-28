@@ -1,115 +1,904 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BUDak KL — Malaysian Open-World Game</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUDak KL — Malaysian Open-World Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--merah:#cc0001;--kuning:#ffcc00;--hitam:#08091c;--hitam-2:#0f1330;--border:rgba(255,204,0,.2);--text:#eaeaea;--dim:#8891b0}
+html,body{height:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--hitam);color:var(--text);overflow:hidden}
+.hidden{display:none!important}
+canvas{display:block}
+/* Landing */
+#landing{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:100;background:var(--hitam)}
+.batik{height:14px;background:repeating-linear-gradient(90deg,var(--merah) 0 30px,var(--kuning) 30px 60px,#010066 60px 90px,#d4a017 90px 120px);background-size:120px 14px;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.hero{position:relative;text-align:center;padding:4rem 1.5rem 5rem;background:radial-gradient(ellipse at top,#1a2450 0%,var(--hitam) 70%),var(--hitam);overflow:hidden}
+.skyline{position:absolute;left:0;right:0;bottom:0;height:200px;opacity:.9;pointer-events:none}
+.skyline svg{width:100%;height:100%;display:block}
+.hero-content{position:relative;z-index:2}
+.eyebrow{color:var(--kuning);font-weight:600;letter-spacing:2px;font-size:.85rem;text-transform:uppercase;margin-bottom:.75rem}
+.hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,12vw,9rem);line-height:.95;letter-spacing:4px;color:#fff;text-shadow:0 6px 30px rgba(204,0,1,.6);margin-bottom:.5rem}
+.hero h1 span{color:var(--kuning)}
+.tagline{font-size:1.15rem;color:var(--dim);margin:1rem auto 2rem;max-width:640px}
+.cta-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem}
+.play-btn{display:inline-block;background:linear-gradient(180deg,#ff2a2c,var(--merah));color:#fff;font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:2px;padding:1rem 3rem;border-radius:50px;text-decoration:none;border:3px solid var(--kuning);box-shadow:0 10px 30px rgba(204,0,1,.5);transition:.15s;cursor:pointer}
+.play-btn:hover{transform:translateY(-3px) scale(1.03)}
+.ghost-btn{display:inline-block;background:transparent;color:var(--text);font-weight:600;padding:1rem 2rem;border-radius:50px;border:2px solid var(--dim);text-decoration:none;font-size:1rem;cursor:pointer;font-family:inherit}
+.small{font-size:.9rem;color:var(--dim);margin-top:1rem}
+main{max-width:900px;margin:0 auto;padding:3rem 1.5rem;display:flex;flex-direction:column;gap:2rem}
+.card{background:linear-gradient(180deg,var(--hitam-2),#0f1428);border:1px solid #2a3355;border-radius:16px;padding:2rem;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--merah),var(--kuning),#010066,#d4a017)}
+.card h2{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;color:#fff;margin-bottom:1.2rem}
+.card p{color:#c9d1e0;margin-bottom:.9rem}
+.card strong{color:var(--kuning)}
+.keys{display:flex;flex-direction:column;gap:.75rem}
+.key-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:42px;padding:0 .5rem;background:linear-gradient(180deg,#2a3355,#1a2040);border:2px solid #3a4570;border-bottom-width:4px;border-radius:8px;font-weight:700;color:#fff}
+.kbd.wide{min-width:70px;padding:0 1rem}
+.key-desc{margin-left:.5rem;color:var(--dim)}
+footer{text-align:center;padding:3rem 1rem 2rem;margin-top:3rem;border-top:1px solid #2a3355;color:var(--dim);font-size:.9rem}
+/* Loading */
+#loading{position:fixed;inset:0;background:radial-gradient(ellipse at center,#1a2450,#08091c);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000}
+#loading h1{font-family:'Bebas Neue',sans-serif;font-size:5rem;color:var(--kuning);letter-spacing:8px;margin-top:2rem}
+.loader{width:60px;height:60px;border:4px solid rgba(255,204,0,.15);border-top-color:var(--kuning);border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Menus */
+.menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:1.5rem;overflow-y:auto;z-index:500;background:radial-gradient(ellipse at top left,rgba(26,36,80,.9),transparent 60%),radial-gradient(ellipse at bottom right,rgba(204,0,1,.15),transparent 60%),#08091c}
+.deco{position:absolute;inset:0;background-image:linear-gradient(rgba(255,204,0,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,204,0,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.panel{position:relative;background:rgba(15,19,48,.85);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:24px;padding:2.5rem 3rem;max-width:520px;width:100%}
+.panel.wide{max-width:1180px}
+.mhead{text-align:center;margin-bottom:2rem}
+.meye{color:var(--kuning);font-size:.75rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:.5rem}
+.mtitle{font-family:'Bebas Neue',sans-serif;font-size:3.5rem;color:#fff;letter-spacing:3px;line-height:1;margin-bottom:.5rem}
+.msub{color:var(--dim);font-size:.95rem}
+.clayout{display:flex;gap:2rem;align-items:center;margin-bottom:2rem}
+@media(max-width:540px){.clayout{flex-direction:column}}
+.cprev{position:relative;width:180px;height:260px;flex-shrink:0;background:linear-gradient(180deg,rgba(255,204,0,.08),rgba(255,204,0,.02));border:1px solid var(--border);border-radius:20px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#pchar{position:relative;margin-bottom:15px}
+.phair{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:66px;height:34px;border-radius:50% 50% 8px 8px;background:#222;z-index:3}
+.phead{position:relative;width:60px;height:60px;border-radius:50%;background:#f2c896;margin:0 auto;z-index:2}
+.peye{position:absolute;top:24px;width:6px;height:8px;background:#111;border-radius:3px}.peye.left{left:16px}.peye.right{right:16px}
+.pmouth{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:14px;height:6px;border:2px solid #111;border-top:none;border-radius:0 0 14px 14px}
+.pbody{width:80px;height:110px;border-radius:24px 24px 8px 8px;background:#cc3333;margin:-6px auto 0;position:relative;z-index:1}
+.ccontrols{flex:1;display:flex;flex-direction:column;gap:1.25rem;width:100%}
+.crow{display:flex;flex-direction:column;gap:.6rem}
+.crow label{color:var(--dim);font-weight:600;font-size:.8rem;letter-spacing:1px;text-transform:uppercase}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:.15s}
+.swatch.selected{border-color:var(--kuning);transform:scale(1.15)}
+.mbtn{display:block;width:100%;margin-top:1rem;padding:1.1rem;background:linear-gradient(180deg,#ff3340,var(--merah));color:#fff;border:2px solid var(--kuning);border-radius:14px;font-family:inherit;font-weight:800;font-size:1.4rem;letter-spacing:2px;cursor:pointer}
+.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.acard{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:1.75rem 1rem;cursor:pointer;text-align:center;transition:.2s;color:var(--text);font-family:inherit}
+.acard:hover{border-color:var(--kuning);background:rgba(255,204,0,.06);transform:translateY(-4px)}
+.acard.selected{border-color:var(--kuning);background:rgba(255,204,0,.1)}
+.aemoji{font-size:3rem;margin-bottom:.5rem}
+.acard h3{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:2px;color:var(--kuning);margin-bottom:.5rem}
+.adesc{color:var(--dim);font-size:.85rem;margin-bottom:1rem;min-height:2.4em}
+.aabs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.aabs span{background:rgba(255,204,0,.12);color:var(--kuning);font-size:.7rem;padding:3px 8px;border-radius:20px;font-weight:600}
+/* Game HUD */
+#game{position:fixed;inset:0;pointer-events:none;z-index:1}
+#game #abilities,#game .backlink,#game #dialogue,#game #cutscene,#game #choices{pointer-events:auto}
+#hud{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:10}
+.hp{background:rgba(8,9,28,.85);backdrop-filter:blur(10px);border:1px solid rgba(255,204,0,.3);border-radius:12px;padding:8px 14px;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+#money{color:#66ff88}#level{color:var(--kuning)}#arch-hud{color:var(--kuning);margin-left:auto}
+#health{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);width:280px;z-index:10}
+.hplabel{color:var(--kuning);font-weight:800;font-size:.7rem;letter-spacing:2px;margin-bottom:4px;text-align:center}
+.hptrack{height:14px;background:rgba(8,9,28,.9);border:2px solid rgba(255,204,0,.4);border-radius:10px;overflow:hidden}
+.hpfill{height:100%;background:linear-gradient(90deg,#ff3340,#ff6688);transition:width .3s;border-radius:8px}
+.hptext{color:#fff;font-weight:700;font-size:.7rem;text-align:center;margin-top:4px}
+#hints{position:fixed;top:70px;right:16px;background:rgba(8,9,28,.75);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 14px;color:var(--dim);font-size:12px;line-height:1.7;z-index:10}
+#hints b{color:var(--kuning)}
+#abilities{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:10}
+.ab{width:68px;height:68px;background:rgba(8,9,28,.9);border:2px solid rgba(255,255,255,.15);border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;transition:.15s;overflow:hidden;cursor:pointer}
+.ab.ready{border-color:var(--kuning)}
+.ab.cd{opacity:.55}
+.ab .num{position:absolute;top:3px;left:6px;font-size:10px;color:var(--kuning);font-weight:800;z-index:3}
+.ab .ico{font-size:30px;z-index:2}
+.ab .cdt{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:1.4rem;z-index:4;background:rgba(0,0,0,.55)}
+.ab.cd .cdt{display:flex}
+#dialogue{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(8,9,28,.95);backdrop-filter:blur(20px);border:2px solid var(--kuning);border-radius:16px;padding:16px 22px;color:#fff;max-width:540px;width:90%;opacity:0;transition:.2s;pointer-events:none;z-index:20}
+#dialogue.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#dname{color:var(--kuning);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:2px;margin-bottom:6px}
+#dtext{font-size:15px;line-height:1.5}
+/* NEW: Quest tracker */
+#quest{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(8,9,28,.92);backdrop-filter:blur(10px);border:2px solid var(--kuning);border-radius:12px;padding:10px 20px;z-index:11;text-align:center;max-width:500px;width:90%;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#quest.hidden{display:none}
+.q-eyebrow{color:var(--kuning);font-size:.65rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;margin-bottom:3px}
+.q-title{color:#fff;font-weight:800;font-size:1rem;margin-bottom:3px}
+.q-desc{color:var(--dim);font-size:.8rem}
+.q-progress{margin-top:8px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.q-fill{height:100%;background:var(--kuning);transition:width .3s;width:0%}
+/* NEW: Cutscene overlay */
+#cutscene{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:900;display:flex;align-items:center;justify-content:center;padding:2rem;cursor:pointer}
+.cs-content{max-width:700px;width:100%;text-align:center}
+.cs-speaker{color:var(--kuning);font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:4px;margin-bottom:1.5rem}
+.cs-text{color:#fff;font-size:1.4rem;line-height:1.6;margin-bottom:3rem;min-height:4em}
+.cs-hint{color:var(--dim);font-size:.85rem;letter-spacing:2px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+/* NEW: Choices */
+#choices{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:901;display:flex;align-items:center;justify-content:center;padding:2rem;flex-direction:column;gap:1rem}
+.choice-btn{background:rgba(15,19,48,.95);border:2px solid var(--kuning);color:#fff;padding:1.2rem 2.5rem;border-radius:16px;font-size:1.1rem;font-weight:700;cursor:pointer;font-family:inherit;max-width:500px;width:100%;transition:.2s}
+.choice-btn:hover{background:var(--kuning);color:var(--hitam);transform:translateY(-3px)}
+/* Punch fx */
+.backlink{position:fixed;top:16px;left:50%;transform:translateX(-50%);color:#fff;background:rgba(8,9,28,.85);border:1px solid rgba(255,255,255,.15);padding:6px 16px;border-radius:20px;text-decoration:none;font-size:12px;font-weight:700;z-index:10;cursor:pointer;font-family:inherit}
+#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,204,0,.7);font-size:22px;pointer-events:none;z-index:5}
+#punchfx{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);width:90px;height:90px;border-radius:50%;border:4px solid var(--kuning);pointer-events:none;z-index:6;opacity:0}
+#punchfx.punch{animation:pa .3s ease-out}
+@keyframes pa{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+#toast{position:fixed;top:200px;left:50%;transform:translateX(-50%) translateY(-20px);background:rgba(8,9,28,.95);border:2px solid var(--kuning);border-radius:12px;padding:10px 20px;color:#fff;font-weight:700;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:30;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#ehud{position:fixed;top:50%;left:50%;transform:translate(-50%,-180px);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:9;opacity:0;transition:.2s}
+#ehud.show{opacity:1}
+.ename{color:#ff3340;font-weight:800;font-size:12px;letter-spacing:1px}
+.ehptrack{width:120px;height:8px;background:rgba(8,9,28,.9);border:1px solid #ff3340;border-radius:6px;overflow:hidden}
+.ehpfill{height:100%;background:linear-gradient(90deg,#ff3340,#ff6666);transition:width .2s}
+/* Chapter complete */
+#chapter-end{position:fixed;inset:0;background:radial-gradient(ellipse at center,#1a2450,#08091c);z-index:902;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:2rem;text-align:center}
+#chapter-end h1{font-family:'Bebas Neue',sans-serif;font-size:4rem;color:var(--kuning);letter-spacing:4px;margin-bottom:1rem}
+#chapter-end p{color:var(--dim);font-size:1.1rem;margin-bottom:2rem;max-width:500px}
+</style>
 </head>
 <body>
-  <!-- Batik-inspired top border -->
-  <div class="batik-strip"></div>
 
+<!-- Landing -->
+<div id="landing">
+  <div class="batik"></div>
   <header class="hero">
-    <!-- KL skyline silhouette (SVG) -->
-    <div class="skyline" aria-hidden="true">
-      <svg viewBox="0 0 1200 200" preserveAspectRatio="none">
-        <!-- KL Tower -->
-        <rect x="80" y="90" width="14" height="110" fill="#0b1026"/>
-        <rect x="70" y="120" width="34" height="14" fill="#0b1026"/>
-        <polygon points="87,90 82,70 92,70" fill="#0b1026"/>
-        <!-- Petronas Twin Towers -->
-        <rect x="430" y="40" width="22" height="160" fill="#0b1026"/>
-        <rect x="470" y="40" width="22" height="160" fill="#0b1026"/>
-        <polygon points="441,40 436,15 446,15" fill="#0b1026"/>
-        <polygon points="481,40 476,15 486,15" fill="#0b1026"/>
-        <rect x="452" y="90" width="18" height="8" fill="#0b1026"/>
-        <!-- Merdeka 118 -->
-        <rect x="700" y="30" width="16" height="170" fill="#0b1026"/>
-        <polygon points="708,30 704,5 712,5" fill="#0b1026"/>
-        <!-- Generic buildings -->
-        <rect x="180" y="120" width="40" height="80" fill="#0b1026"/>
-        <rect x="230" y="100" width="30" height="100" fill="#0b1026"/>
-        <rect x="280" y="140" width="50" height="60" fill="#0b1026"/>
-        <rect x="340" y="110" width="36" height="90" fill="#0b1026"/>
-        <rect x="520" y="130" width="44" height="70" fill="#0b1026"/>
-        <rect x="580" y="150" width="60" height="50" fill="#0b1026"/>
-        <rect x="650" y="120" width="34" height="80" fill="#0b1026"/>
-        <rect x="740" y="140" width="50" height="60" fill="#0b1026"/>
-        <rect x="800" y="100" width="40" height="100" fill="#0b1026"/>
-        <rect x="860" y="130" width="56" height="70" fill="#0b1026"/>
-        <rect x="930" y="110" width="30" height="90" fill="#0b1026"/>
-        <rect x="980" y="150" width="70" height="50" fill="#0b1026"/>
-        <rect x="1060" y="120" width="40" height="80" fill="#0b1026"/>
-        <rect x="1110" y="140" width="50" height="60" fill="#0b1026"/>
-      </svg>
-    </div>
-
+    <div class="skyline"><svg viewBox="0 0 1200 200" preserveAspectRatio="none">
+      <rect x="80" y="90" width="14" height="110" fill="#0b1026"/><rect x="70" y="120" width="34" height="14" fill="#0b1026"/><polygon points="87,90 82,70 92,70" fill="#0b1026"/>
+      <rect x="430" y="40" width="22" height="160" fill="#0b1026"/><rect x="470" y="40" width="22" height="160" fill="#0b1026"/><polygon points="441,40 436,15 446,15" fill="#0b1026"/><polygon points="481,40 476,15 486,15" fill="#0b1026"/>
+      <rect x="700" y="30" width="16" height="170" fill="#0b1026"/><polygon points="708,30 704,5 712,5" fill="#0b1026"/>
+      <rect x="180" y="120" width="40" height="80" fill="#0b1026"/><rect x="230" y="100" width="30" height="100" fill="#0b1026"/><rect x="280" y="140" width="50" height="60" fill="#0b1026"/><rect x="340" y="110" width="36" height="90" fill="#0b1026"/>
+      <rect x="520" y="130" width="44" height="70" fill="#0b1026"/><rect x="580" y="150" width="60" height="50" fill="#0b1026"/><rect x="650" y="120" width="34" height="80" fill="#0b1026"/>
+      <rect x="740" y="140" width="50" height="60" fill="#0b1026"/><rect x="800" y="100" width="40" height="100" fill="#0b1026"/><rect x="860" y="130" width="56" height="70" fill="#0b1026"/>
+      <rect x="930" y="110" width="30" height="90" fill="#0b1026"/><rect x="980" y="150" width="70" height="50" fill="#0b1026"/><rect x="1060" y="120" width="40" height="80" fill="#0b1026"/>
+    </svg></div>
     <div class="hero-content">
       <p class="eyebrow">🇲🇾 A Malaysian Open-World Adventure</p>
       <h1>BUDak <span>KL</span></h1>
-      <p class="tagline">Kena halau dari rumah. Now the whole city is your playground.<br /><em>Lebuh raya, mamak, LRT, and chaos.</em></p>
+      <p class="tagline">Kena halau dari rumah. Now the whole city is your playground.</p>
       <div class="cta-row">
-        <a href="play.html" class="play-btn">▶ MULA MAIN</a>
+        <button class="play-btn" onclick="startFlow()">▶ MULA MAIN</button>
         <a href="#about" class="ghost-btn">What is this?</a>
       </div>
       <p class="small">Made in Malaysia · Runs in your browser · Free</p>
     </div>
   </header>
-
-  <div class="batik-strip bottom"></div>
-
+  <div class="batik"></div>
   <main>
     <section id="about" class="card">
-      <h2><span class="flag-dot"></span> Apa Itu BUDak KL?</h2>
-      <p>
-        A comedic open-world game set in <strong>Kuala Lumpur</strong>. You've been kicked out
-        of your house by your parents, and now you must survive in the city —
-        do missions, level up, and take over the town.
-      </p>
-      <p>
-        Dodge the <strong>polis</strong>, get famous on <strong>social media</strong>, and
-        unlock hilarious Malaysian-themed abilities. From Chow Kit to KLCC — the city is yours.
-      </p>
-      <p class="status-pill">🛠️ Status: Phase 1 prototype — walk around Chow Kit</p>
+      <h2>🇲🇾 Apa Itu BUDak KL?</h2>
+      <p>A comedic open-world game set in <strong>Kuala Lumpur</strong>. Kicked out by your parents. Now you must survive in KL — do missions, level up, take over the town.</p>
+      <p><strong>Chapter 1 — "Balik Rumah"</strong> is now playable. Ravi the thief steals your bag. Chase him, fight his mat rempit, and get revenge.</p>
     </section>
-
-    <section id="howto" class="card">
-      <h2><span class="flag-dot"></span> How to Play</h2>
+    <section class="card">
+      <h2>🎮 How to Play</h2>
       <div class="keys">
-        <div class="key-row"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span><span class="key-desc">Move around</span></div>
+        <div class="key-row"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span><span class="key-desc">Move</span></div>
         <div class="key-row"><span class="kbd wide">Space</span><span class="key-desc">Jump</span></div>
-        <div class="key-row"><span class="kbd wide">Mouse</span><span class="key-desc">Look around</span></div>
-        <div class="key-row"><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span><span class="kbd">5</span><span class="key-desc">Use abilities</span></div>
+        <div class="key-row"><span class="kbd wide">Mouse</span><span class="key-desc">Look / Click cutscenes</span></div>
+        <div class="key-row"><span class="kbd wide">Click</span><span class="key-desc">Punch / advance dialogue</span></div>
+        <div class="key-row"><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span><span class="kbd">5</span><span class="key-desc">Abilities</span></div>
       </div>
-    </section>
-
-    <section id="archetypes" class="card">
-      <h2><span class="flag-dot"></span> 5 Ways to Play</h2>
-      <div class="arch-grid">
-        <div class="arch"><div class="arch-emoji">🏃</div><strong>Athlete</strong><span>Fast. Dodge. Outrun the polis.</span></div>
-        <div class="arch"><div class="arch-emoji">🎨</div><strong>Art Stream</strong><span>Viral clips. Distractions. Chaos.</span></div>
-        <div class="arch"><div class="arch-emoji">🔬</div><strong>Science</strong><span>Hack CCTV. Fake sirens. Trains.</span></div>
-        <div class="arch"><div class="arch-emoji">🏛️</div><strong>Politics</strong><span>Ceramah. Bribes. Elections.</span></div>
-        <div class="arch"><div class="arch-emoji">🥷</div><strong>Street Gang</strong><span>Tinju. Rempit backup. Geng besar.</span></div>
-      </div>
-    </section>
-
-    <section id="devlog" class="card">
-      <h2><span class="flag-dot"></span> Devlog</h2>
-      <ul class="log">
-        <li><strong>Day 1</strong> — Website launched with Malaysian theme. Play button fixed. 🇲🇾</li>
-      </ul>
     </section>
   </main>
+  <footer><p>🇲🇾</p><p>BUDak KL · Fan-made Malaysian game · 2026</p></footer>
+</div>
 
-  <footer>
-    <p class="footer-flag">🇲🇾</p>
-    <p>BUDak KL · Fan-made Malaysian game prototype</p>
-    <p class="small">Made with <span class="heart">❤</span> in Kuala Lumpur</p>
-  </footer>
+<!-- Loading -->
+<div id="loading" class="hidden">
+  <div class="loader"></div>
+  <h1>BUDak KL</h1>
+</div>
+
+<!-- Customize -->
+<div id="customize" class="menu hidden">
+  <div class="deco"></div>
+  <div class="panel">
+    <div class="mhead">
+      <p class="meye">🇲🇾 Bab 1 · Chow Kit</p>
+      <h1 class="mtitle">Cipta Karakter</h1>
+      <p class="msub">Siapa kau sebelum kena halau dari rumah?</p>
+    </div>
+    <div class="clayout">
+      <div class="cprev">
+        <div id="pchar">
+          <div class="phair" id="phair"></div>
+          <div class="phead" id="phead"><div class="peye left"></div><div class="peye right"></div><div class="pmouth"></div></div>
+          <div class="pbody" id="pbody"></div>
+        </div>
+      </div>
+      <div class="ccontrols">
+        <div class="crow"><label>Warna kulit</label><div class="swatches" id="skinsw"></div></div>
+        <div class="crow"><label>Warna baju</label><div class="swatches" id="shirtsw"></div></div>
+        <div class="crow"><label>Rambut</label><div class="swatches" id="hairsw"></div></div>
+      </div>
+    </div>
+    <button id="nextBtn" class="mbtn">Seterusnya →</button>
+  </div>
+</div>
+
+<!-- Archetype -->
+<div id="archetype" class="menu hidden">
+  <div class="deco"></div>
+  <div class="panel wide">
+    <div class="mhead">
+      <p class="meye">🇲🇾 Pilih Jalan Kau</p>
+      <h1 class="mtitle">Pilih Archetype</h1>
+      <p class="msub">Setiap satu ada 5 ability unik</p>
+    </div>
+    <div class="agrid">
+      <button class="acard" data-arch="athlete"><div class="aemoji">🏃</div><h3>Athlete</h3><p class="adesc">Lari laju. Tak boleh tangkap.</p><div class="aabs"><span>Sprint</span><span>Lompat</span><span>Slide</span><span>Kasut</span><span>Lari Polis</span></div></button>
+      <button class="acard" data-arch="art"><div class="aemoji">🎨</div><h3>Art Stream</h3><p class="adesc">Viral, distraction, chaos.</p><div class="aabs"><span>Spray</span><span>Busk</span><span>Viral</span><span>Mural</span><span>Pameran</span></div></button>
+      <button class="acard" data-arch="science"><div class="aemoji">🔬</div><h3>Science</h3><p class="adesc">Hack, kimia, gadget.</p><div class="aabs"><span>Hack</span><span>Smoke</span><span>Siren</span><span>EMP</span><span>LRT</span></div></button>
+      <button class="acard" data-arch="politics"><div class="aemoji">🏛️</div><h3>Politics</h3><p class="adesc">Ceramah, janji, pengaruh.</p><div class="aabs"><span>Ceramah</span><span>Janji</span><span>Saman</span><span>Bribe</span><span>Pilihan Raya</span></div></button>
+      <button class="acard" data-arch="gang"><div class="aemoji">🥷</div><h3>Street Gang</h3><p class="adesc">Tinju, geng, intimidasi.</p><div class="aabs"><span>Tinju</span><span>Rempit</span><span>Botol</span><span>Motor</span><span>Geng Besar</span></div></button>
+    </div>
+  </div>
+</div>
+
+<!-- Game -->
+<div id="game" class="hidden">
+  <button class="backlink" onclick="backHome()">← Balik</button>
+  <div id="hud">
+    <div class="hp"><span>💰</span><span id="money">RM 3.50</span></div>
+    <div class="hp"><span>⭐</span><span id="level">Lvl 1</span></div>
+    <div class="hp" id="arch-hud">🏃 Athlete</div>
+  </div>
+  <div id="quest" class="hidden">
+    <div class="q-eyebrow" id="q-eyebrow">MISSION</div>
+    <div class="q-title" id="q-title">...</div>
+    <div class="q-desc" id="q-desc">...</div>
+    <div class="q-progress"><div class="q-fill" id="q-fill"></div></div>
+  </div>
+  <div id="ehud"></div>
+  <div id="health"><div class="hplabel">HP</div><div class="hptrack"><div class="hpfill" id="hpfill"></div></div><div class="hptext" id="hptext">100 / 100</div></div>
+  <div id="hints"><b>WASD</b> move · <b>Space</b> jump<br><b>Click</b> punch · <b>1–5</b> abilities</div>
+  <div id="abilities"></div>
+  <div id="dialogue"><div id="dname">NPC</div><div id="dtext">...</div></div>
+  <div id="cross">✚</div>
+  <div id="punchfx"></div>
+  <div id="toast"></div>
+</div>
+
+<!-- Cutscene overlay -->
+<div id="cutscene" class="hidden">
+  <div class="cs-content">
+    <div class="cs-speaker" id="cs-speaker">NARRATOR</div>
+    <div class="cs-text" id="cs-text">...</div>
+    <div class="cs-hint">CLICK TO CONTINUE</div>
+  </div>
+</div>
+
+<!-- Choices overlay -->
+<div id="choices" class="hidden"></div>
+
+<!-- Chapter complete -->
+<div id="chapter-end" class="hidden">
+  <h1>Bab 1 Selesai</h1>
+  <p id="chapter-end-text">Chapter 1 complete. Ravi has been dealt with.</p>
+  <button class="mbtn" style="max-width:300px" onclick="restartGame()">MAIN LAGI</button>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ===================== STATE =====================
+const S = { skin:0xf2c896, shirt:0xcc3333, hair:0x222222, archetype:'athlete', money:3.5, level:1, xp:0, hp:100, maxHp:100, kills:0, abilities:[] };
+let T=0, velY=0, onGround=true, yaw=0, pitch=0.3;
+let scene, camera, renderer, player;
+const keys={}, enemies=[], helpers=[], effects=[], colliders=[], storyNPCs=[];
+const buffs={speed:1,speedUntil:0,invisible:false,invisUntil:0,punchMult:1,punchUntil:0,viral:false};
+const abilityCD=[0,0,0,0,0];
+const GRAVITY=-25, JUMP=9, SPEED=6, CAM_DIST=8, CAM_H=1.8, PITCH_MIN=-0.5, PITCH_MAX=1.3;
+
+const $=id=>document.getElementById(id);
+const screens={landing:$('landing'),loading:$('loading'),customize:$('customize'),archetype:$('archetype'),game:$('game')};
+function showScreen(n){Object.values(screens).forEach(s=>s.classList.add('hidden'));screens[n].classList.remove('hidden')}
+
+// ===================== ABILITIES =====================
+const ABILITY_DEFS = {
+  athlete:[
+    {name:'Sprint',icon:'🏃',cd:8,act:()=>{buffs.speed=2;buffs.speedUntil=T+4}},
+    {name:'Lompat Pagar',icon:'🦘',cd:6,act:()=>{velY=18;onGround=false}},
+    {name:'Slide Tackle',icon:'🛝',cd:5,act:()=>dashFwd(8)},
+    {name:'Baling Kasut',icon:'🩴',cd:4,act:()=>stunNearest(3)},
+    {name:'Lari Dari Polis',icon:'🚔',cd:25,act:()=>{buffs.speed=3;buffs.speedUntil=T+6}}
+  ],
+  art:[
+    {name:'Spray Can',icon:'🎨',cd:5,act:()=>stunNearest(2)},
+    {name:'Busk',icon:'🎸',cd:10,act:()=>freezeAll(4)},
+    {name:'Viral Clip',icon:'📱',cd:15,act:()=>{buffs.viral=true}},
+    {name:'Mural',icon:'🖼️',cd:12,act:()=>freezeAll(3)},
+    {name:'Pameran Seni',icon:'🎭',cd:25,act:()=>freezeAll(8)}
+  ],
+  science:[
+    {name:'Hack CCTV',icon:'💻',cd:12,act:()=>{buffs.invisible=true;buffs.invisUntil=T+8}},
+    {name:'Smoke Bomb',icon:'💨',cd:8,act:()=>freezeAll(3)},
+    {name:'Siren Palsu',icon:'🚨',cd:10,act:()=>fleeAll()},
+    {name:'EMP',icon:'⚡',cd:14,act:()=>freezeAll(4)},
+    {name:'Hack LRT',icon:'🚆',cd:30,act:()=>{for(const e of enemies)if(e.userData.alive)damageEnemy(e,20)}}
+  ],
+  politics:[
+    {name:'Ceramah',icon:'📢',cd:12,act:()=>freezeAll(3)},
+    {name:'Janji Manis',icon:'🤝',cd:8,act:()=>stunNearest(8)},
+    {name:'Fake Saman',icon:'📝',cd:10,act:()=>stunNearest(5)},
+    {name:'Bribe',icon:'💵',cd:6,act:()=>{if(S.money<5){showToast('❌ Not enough');return false}S.money-=5;updateHUD();const e=getNearestEnemy(15);if(e){e.userData.alive=false;e.visible=false}}},
+    {name:'Pilihan Raya',icon:'🗳️',cd:28,act:()=>freezeAll(10)}
+  ],
+  gang:[
+    {name:'Tinju',icon:'🥊',cd:2,act:()=>{buffs.punchMult=2;buffs.punchUntil=T+5}},
+    {name:'Rempit Backup',icon:'🏍️',cd:20,act:()=>{spawnHelper(player.position.clone().add(new THREE.Vector3(2,0,0)));spawnHelper(player.position.clone().add(new THREE.Vector3(-2,0,0)))}},
+    {name:'Botol Pecah',icon:'🍾',cd:10,act:()=>{const e=getNearestEnemy(15);if(e)damageEnemy(e,15)}},
+    {name:'Motorcuri',icon:'🚴',cd:15,act:()=>{buffs.speed=2;buffs.speedUntil=T+5}},
+    {name:'Geng Besar',icon:'👥',cd:30,act:()=>{for(let i=0;i<3;i++)spawnHelper(player.position.clone().add(new THREE.Vector3(Math.cos(i*2)*3,0,Math.sin(i*2)*3)))}}
+  ]
+};
+
+// ===================== CUSTOMIZATION =====================
+const SKINS=[0xf2c896,0xd4a373,0xa06a3a,0x6b4423,0x3d2817];
+const SHIRTS=[0xcc3333,0x3366cc,0x33aa55,0xaa33cc,0xffaa00,0x222222,0xffffff];
+const HAIRS=[0x222222,0x8b4513,0xd4a017,0xcc6666,0x4444cc,0xaaaaaa];
+function makeSwatches(cid,colors,prop){
+  const el=$(cid);el.innerHTML='';
+  colors.forEach(c=>{
+    const sw=document.createElement('div');sw.className='swatch';
+    sw.style.background='#'+c.toString(16).padStart(6,'0');
+    if(S[prop]===c)sw.classList.add('selected');
+    sw.onclick=()=>{S[prop]=c;[...el.children].forEach(x=>x.classList.remove('selected'));sw.classList.add('selected');updatePreview()};
+    el.appendChild(sw)
+  })
+}
+function updatePreview(){
+  $('phead').style.background='#'+S.skin.toString(16).padStart(6,'0');
+  $('pbody').style.background='#'+S.shirt.toString(16).padStart(6,'0');
+  $('phair').style.background='#'+S.hair.toString(16).padStart(6,'0')
+}
+makeSwatches('skinsw',SKINS,'skin');
+makeSwatches('shirtsw',SHIRTS,'shirt');
+makeSwatches('hairsw',HAIRS,'hair');
+updatePreview();
+$('nextBtn').onclick=()=>showScreen('archetype');
+document.querySelectorAll('.acard').forEach(card=>{
+  card.onclick=()=>{
+    document.querySelectorAll('.acard').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');S.archetype=card.dataset.arch;
+    setTimeout(startGame,250)
+  }
+});
+function startFlow(){showScreen('loading');setTimeout(()=>showScreen('customize'),300)}
+function backHome(){location.reload()}
+function restartGame(){location.reload()}
+
+// ===================== CUTSCENE SYSTEM =====================
+let cutsceneLines=[], cutsceneIdx=0, cutsceneCallback=null;
+function playCutscene(lines, onDone){
+  cutsceneLines=lines;cutsceneIdx=0;cutsceneCallback=onDone;
+  $('cutscene').classList.remove('hidden');
+  document.exitPointerLock?.();
+  renderCutsceneLine();
+}
+function renderCutsceneLine(){
+  if(cutsceneIdx>=cutsceneLines.length){
+    $('cutscene').classList.add('hidden');
+    if(cutsceneCallback){const cb=cutsceneCallback;cutsceneCallback=null;cb()}
+    return
+  }
+  const l=cutsceneLines[cutsceneIdx];
+  $('cs-speaker').textContent=l.speaker;
+  $('cs-text').textContent=l.text
+}
+$('cutscene').addEventListener('click',()=>{
+  cutsceneIdx++;renderCutsceneLine()
+});
+
+// ===================== CHAPTER 1 STATE MACHINE =====================
+const chapter = {step:0, ravi:null, rempit:null, uncle:null, objective:null};
+
+const chapter1 = [
+  // 0 - intro
+  {type:'cutscene', lines:[
+    {speaker:'MAK',text:'Kau ni dah keterlaluan! Sembahyang tak, study tak, asyik main game je!'},
+    {speaker:'AYAH',text:'Keluar.'},
+    {speaker:'KAU',text:'Tapi ayah—'},
+    {speaker:'AYAH',text:'KELUAR.'},
+    {speaker:'',text:'Kau berdiri di depan rumah. Beg plastik. Slipper sebelah. RM3.50 dalam poket.'},
+    {speaker:'',text:'Selamat datang ke Kuala Lumpur.'}
+  ]},
+  // 1 - wander
+  {type:'objective',eyebrow:'MISI 1',title:'Cari Tempat Tinggal',desc:'Jalan-jalan di sekitar Chow Kit...',
+    check:()=>player.position.z<-3 || player.position.x>15 || player.position.x<-15},
+  // 2 - ravi appears
+  {type:'cutscene', lines:[
+    {speaker:'???',text:'Woi machan! Handsome shirt, machan!'},
+    {speaker:'RAVI',text:'Give me your bag also can ah?'},
+    {speaker:'KAU',text:'Eh apa?'},
+    {speaker:'RAVI',text:'Bye bye machan! HAHAHA!'},
+    {speaker:'',text:'Ravi grabbed your bag — with your IC and lottery ticket — and ran!'}
+  ], onStart:()=>{spawnRavi()}},
+  // 3 - chase ravi
+  {type:'objective',eyebrow:'MISI 2',title:'IKUT DIA!',desc:'Chase Ravi before he escapes!',
+    check:()=>chapter.ravi && player.position.distanceTo(chapter.ravi.position)<3,
+    onTick:()=>{moveRavi()}},
+  // 4 - mat rempit fight
+  {type:'fight',eyebrow:'MISI 3',title:'Mat Rempit',desc:'Ravi escaped! Beat up his mat rempit friend!',
+    onStart:()=>{despawnRavi();spawnRempit()},
+    check:()=>chapter.rempit && !chapter.rempit.userData.alive},
+  // 5 - mamak recon
+  {type:'objective',eyebrow:'MISI 4',title:'Mamak Recon',desc:'Cari Uncle Sam di mamak. Beli teh tarik (RM2).',
+    onStart:()=>{spawnUncle()},
+    check:()=>chapter.uncle && player.position.distanceTo(chapter.uncle.position)<3,
+    onTick:()=>{
+      if(chapter.uncle && player.position.distanceTo(chapter.uncle.position)<3){
+        if(S.money>=2){
+          S.money-=2;updateHUD();
+          showToast('☕ Beli teh tarik (-RM2)');
+          playCutscene([
+            {speaker:'UNCLE SAM',text:'Ah machan! You cari Ravi ah? Dia selalu lepak kat belakang kedai.'},
+            {speaker:'UNCLE SAM',text:'Tapi machan, dia ada kawan-kawan. Be careful ah.'},
+            {speaker:'KAU',text:'Terima kasih Uncle!'}
+          ],()=>advanceChapter());
+          chapter.step++
+        } else {
+          showToast('❌ Perlukan RM2 untuk teh tarik');
+          chapter.step++
+        }
+      }
+    }},
+  // 6 - boss fight Ravi
+  {type:'fight',eyebrow:'MISI 5',title:'Ravi Boss Fight',desc:'Kalahkan Ravi!',
+    onStart:()=>{spawnRaviBoss()},
+    check:()=>chapter.ravi && !chapter.ravi.userData.alive},
+  // 7 - ending
+  {type:'cutscene', lines:[
+    {speaker:'RAVI',text:'Okay okay machan, you win! I just wanted the lottery ticket...'},
+    {speaker:'KAU',text:'Lottery ticket??'},
+    {speaker:'RAVI',text:'RM50,000! But also... I got kicked out too. We same same, machan.'},
+    {speaker:'KAU',text:'...'},
+    {speaker:'RAVI',text:'Friend ah? Please machan?'},
+    {speaker:'',text:'— END OF CHAPTER 1 —'}
+  ], onEnd:()=>{
+    $('chapter-end').classList.remove('hidden');
+    $('chapter-end-text').textContent='Chapter 1 complete. Ravi is now... your friend? Chapter 2 coming soon: Pasar Malam Heist.'
+  }}
+];
+
+function startChapter1(){
+  chapter.step=0;
+  runChapterStep()
+}
+
+function advanceChapter(){
+  chapter.step++;
+  // Skip already-executed inline onTick steps by clearing them
+  if(chapter1[chapter.step] && chapter1[chapter.step].stepConsumed) chapter.step++;
+  runChapterStep()
+}
+
+function runChapterStep(){
+  const step=chapter1[chapter.step];
+  if(!step){
+    return
+  }
+  // Clear objective if new
+  chapter.objective=step;
+  $('quest').classList.remove('hidden');
+  $('q-eyebrow').textContent=step.eyebrow||'MISI';
+  $('q-title').textContent=step.title||'';
+  $('q-desc').textContent=step.desc||'';
+  $('q-fill').style.width='0%';
+
+  if(step.type==='cutscene'){
+    if(step.onStart)step.onStart();
+    playCutscene(step.lines, ()=>{
+      if(step.onEnd){step.onEnd()}
+      else{advanceChapter()}
+    })
+  } else {
+    if(step.onStart)step.onStart()
+  }
+}
+
+// Chapter tick — called every frame
+function tickChapter(){
+  const step=chapter1[chapter.step];
+  if(!step)return;
+  if(step.type==='cutscene')return;
+  if(step.onTick)step.onTick();
+  if(step.check && step.check()){
+    if(step.type==='objective'){
+      showToast('✅ '+step.title+' complete!');
+      S.money+=10;S.xp+=25;updateHUD();
+      if(S.xp>=S.level*30){S.level++;S.xp=0;showToast('⭐ Level up!')}
+      advanceChapter()
+    } else if(step.type==='fight'){
+      if(step.check()){
+        showToast('✅ '+step.title+' complete! +RM20');
+        S.money+=20;S.xp+=40;updateHUD();
+        if(S.xp>=S.level*30){S.level++;S.xp=0;showToast('⭐ Level up!')}
+        advanceChapter()
+      }
+    }
+  }
+}
+
+// ===================== STORY NPCS =====================
+function spawnRavi(){
+  if(chapter.ravi){scene.remove(chapter.ravi);chapter.ravi=null}
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.2,4,8),new THREE.MeshStandardMaterial({color:0xff8833}));
+  b.position.y=1.2;b.castShadow=true;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:0xd4a373}));
+  h.position.y=2.1;g.add(h);
+  // moustache
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.4,.08,.08),new THREE.MeshBasicMaterial({color:0x000}));
+  m.position.set(0,2.0,.32);g.add(m);
+  g.position.set(0,0,-6);
+  g.userData={waypoints:[
+    new THREE.Vector3(5,0,-8),new THREE.Vector3(10,0,-15),new THREE.Vector3(-8,0,-20),
+    new THREE.Vector3(-20,0,-8),new THREE.Vector3(-25,0,5),new THREE.Vector3(-15,0,15)
+  ],wpIdx:0,speed:3.5,alive:true};
+  scene.add(g);chapter.ravi=g;
+}
+
+function moveRavi(){
+  if(!chapter.ravi||!chapter.ravi.userData.alive)return;
+  const r=chapter.ravi;
+  const tgt=r.userData.waypoints[r.userData.wpIdx];
+  const dir=tgt.clone().sub(r.position);dir.y=0;
+  if(dir.length()<1){
+    r.userData.wpIdx=(r.userData.wpIdx+1)%r.userData.waypoints.length;
+    return
+  }
+  dir.normalize();
+  r.position.addScaledVector(dir,r.userData.speed*.016);
+  r.rotation.y=Math.atan2(dir.x,dir.z);
+  $('q-fill').style.width=Math.min(100,player.position.distanceTo(r.position)<20?(20-r.position.distanceTo(player.position))*5:0)+'%';
+}
+
+function despawnRavi(){
+  if(chapter.ravi){scene.remove(chapter.ravi);chapter.ravi=null}
+}
+
+function spawnRempit(){
+  if(chapter.rempit)return;
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.2,4,8),new THREE.MeshStandardMaterial({color:0x222222}));
+  b.position.y=1.2;b.castShadow=true;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:0xd4a373}));
+  h.position.y=2.1;g.add(h);
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(.4,16,16,0,Math.PI*2,0,Math.PI*.6),new THREE.MeshStandardMaterial({color:0xff0000}));
+  helm.position.y=2.15;g.add(helm);
+  g.position.set(0,0,-6);
+  g.userData={hp:50,maxHp:50,speed:3,stunUntil:0,lastAttack:0,alive:true,isMissionEnemy:true};
+  scene.add(g);enemies.push(g);chapter.rempit=g;
+}
+
+function spawnUncle(){
+  if(chapter.uncle)return;
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.2,4,8),new THREE.MeshStandardMaterial({color:0x3399cc}));
+  b.position.y=1.2;b.castShadow=true;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:0x8b6b3a}));
+  h.position.y=2.1;g.add(h);
+  g.position.set(-8,0,11);
+  g.userData={name:'Uncle Sam'};
+  scene.add(g);chapter.uncle=g;
+}
+
+function spawnRaviBoss(){
+  despawnRavi();
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.5,1.4,4,8),new THREE.MeshStandardMaterial({color:0xff8833}));
+  b.position.y=1.3;b.castShadow=true;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.4,16,16),new THREE.MeshStandardMaterial({color:0xd4a373}));
+  h.position.y=2.4;g.add(h);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.1),new THREE.MeshBasicMaterial({color:0x000}));
+  m.position.set(0,2.3,.35);g.add(m);
+  // gold chain
+  const c=new THREE.Mesh(new THREE.TorusGeometry(.35,.05,8,16),new THREE.MeshStandardMaterial({color:0xffcc00,metalness:.8,roughness:.3}));
+  c.position.y=2.05;c.rotation.x=Math.PI/2;g.add(c);
+  g.position.set(0,0,-10);
+  g.userData={hp:120,maxHp:120,speed:3.2,stunUntil:0,lastAttack:0,alive:true,isBoss:true,isMissionEnemy:true};
+  scene.add(g);enemies.push(g);chapter.ravi=g;
+}
+
+// ===================== GAME START =====================
+function startGame(){
+  showScreen('game');
+  buildScene();buildPlayer();buildAbilitiesUI();updateHUD();addListeners();
+  startChapter1();
+  requestAnimationFrame(loop)
+}
+
+function buildScene(){
+  scene=new THREE.Scene();
+  const skyCanvas=document.createElement('canvas');skyCanvas.width=2;skyCanvas.height=256;
+  const sctx=skyCanvas.getContext('2d');const grd=sctx.createLinearGradient(0,0,0,256);
+  grd.addColorStop(0,'#4a90e2');grd.addColorStop(.55,'#87ceeb');grd.addColorStop(1,'#ffe0b3');
+  sctx.fillStyle=grd;sctx.fillRect(0,0,2,256);
+  const skyTex=new THREE.CanvasTexture(skyCanvas);
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(180,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false})));
+  scene.fog=new THREE.Fog(0x87ceeb,60,160);
+  camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,500);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x444466,.9));
+  const sun=new THREE.DirectionalLight(0xfff2cc,1.3);
+  sun.position.set(30,60,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;
+  scene.add(sun);
+  const gm=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x4a7a4a}));
+  gm.rotation.x=-Math.PI/2;gm.receiveShadow=true;scene.add(gm);
+  const road=new THREE.Mesh(new THREE.BoxGeometry(300,.05,16),new THREE.MeshStandardMaterial({color:0x3a3a3a}));
+  road.position.y=.02;road.receiveShadow=true;scene.add(road);
+  for(let i=-80;i<=80;i+=8){
+    const d=new THREE.Mesh(new THREE.BoxGeometry(4,.06,.4),new THREE.MeshBasicMaterial({color:0xffffcc}));
+    d.position.set(i,.04,0);scene.add(d)
+  }
+  const sm=new THREE.MeshStandardMaterial({color:0xa8a8a8});
+  [10,-10].forEach(z=>{const sw=new THREE.Mesh(new THREE.BoxGeometry(300,.2,4),sm);sw.position.set(0,.1,z);sw.receiveShadow=true;scene.add(sw)});
+  const bCol=[0xe8c39e,0xc8d8e8,0xf2d3b3,0xb8c8d8,0xe8d0a0,0xd0b0a0,0xa0c8b8];
+  for(let i=0;i<8;i++){
+    const x=-35+i*10;
+    [-1,1].forEach(side=>{
+      const h=10+Math.random()*20;const w=8,d=10;
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:bCol[Math.floor(Math.random()*bCol.length)],roughness:.85}));
+      mesh.position.set(x,h/2,24*side);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+      colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,24*side-d/2),new THREE.Vector3(x+w/2,h,24*side+d/2)));
+      const wm=new THREE.MeshBasicMaterial({color:0x2a3a5a});const rows=Math.floor(h/3);
+      for(let r=0;r<rows;r++)for(let cI=0;cI<3;cI++){
+        const win=new THREE.Mesh(new THREE.PlaneGeometry(1,1),wm);
+        win.position.set(x-w/2+1.5+cI*(w-3)/2,2.5+r*3,24*side+d/2*side+.01*side);scene.add(win)
+      }
+    })
+  }
+  for(let i=0;i<24;i++){const x=-70+Math.random()*140;const z=(Math.random()>.5?1:-1)*(14+Math.random()*5);makeTree(x,z)}
+  for(let i=0;i<6;i++)makeCar(-60+i*22+Math.random()*6,(Math.random()-.5)*6,Math.random()*Math.PI*2);
+  for(let i=0;i<8;i++){makeLamp(-70+i*20,13);makeLamp(-70+i*20,-13)}
+  makeMamak(-8,13);makeMamak(20,-13);
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})
+}
+
+function makeTree(x,z){const g=new THREE.Group();
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,2.5,8),new THREE.MeshStandardMaterial({color:0x6b4423}));t.position.y=1.25;t.castShadow=true;g.add(t);
+  const f=new THREE.Mesh(new THREE.SphereGeometry(1.6,12,10),new THREE.MeshStandardMaterial({color:0x2e7a2e}));f.position.y=3.4;f.castShadow=true;g.add(f);
+  g.position.set(x,0,z);scene.add(g)}
+function makeCar(x,z,rot){const g=new THREE.Group();
+  const cols=[0xcc3333,0x3366cc,0xffaa00,0xffffff,0x222222,0x33aa55];
+  const b=new THREE.Mesh(new THREE.BoxGeometry(3.5,1,1.6),new THREE.MeshStandardMaterial({color:cols[Math.floor(Math.random()*cols.length)],metalness:.4,roughness:.4}));b.position.y=.75;b.castShadow=true;g.add(b);
+  const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,1.4),new THREE.MeshStandardMaterial({color:0x88aacc,metalness:.6,roughness:.2}));c.position.set(-.2,1.6,0);c.castShadow=true;g.add(c);
+  const wm=new THREE.MeshStandardMaterial({color:0x111111});
+  [[-1.1,.85],[1.1,.85],[-1.1,-.85],[1.1,-.85]].forEach(([wx,wz])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.3,12),wm);w.rotation.x=Math.PI/2;w.position.set(wx,.4,wz);g.add(w)});
+  g.position.set(x,0,z);g.rotation.y=rot;scene.add(g)}
+function makeLamp(x,z){const g=new THREE.Group();
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,6,8),new THREE.MeshStandardMaterial({color:0x333333}));p.position.y=3;p.castShadow=true;g.add(p);
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.4,12,12),new THREE.MeshStandardMaterial({color:0xffffee,emissive:0xffcc00,emissiveIntensity:1.5}));b.position.y=6;g.add(b);
+  g.position.set(x,0,z);scene.add(g)}
+function makeMamak(x,z){const g=new THREE.Group();
+  const t=new THREE.Mesh(new THREE.BoxGeometry(3,.15,2),new THREE.MeshStandardMaterial({color:0xcc3333}));t.position.y=1;t.castShadow=true;g.add(t);
+  const lm=new THREE.MeshStandardMaterial({color:0x222222});
+  [[-1.2,-.7],[1.2,-.7],[-1.2,.7],[1.2,.7]].forEach(([lx,lz])=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,8),lm);l.position.set(lx,.5,lz);g.add(l)});
+  const u=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.2,8),new THREE.MeshStandardMaterial({color:0xffcc00}));u.position.y=3.2;u.castShadow=true;g.add(u);
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,3,8),lm);p.position.y=1.5;g.add(p);
+  g.position.set(x,0,z);scene.add(g)}
+
+function buildPlayer(){
+  player=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.2,4,8),new THREE.MeshStandardMaterial({color:S.shirt}));b.position.y=1.2;b.castShadow=true;player.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:S.skin}));h.position.y=2.1;h.castShadow=true;player.add(h);
+  const hr=new THREE.Mesh(new THREE.SphereGeometry(.37,16,16,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:S.hair}));hr.position.y=2.1;player.add(hr);
+  player.position.set(0,0,8);scene.add(player);
+  const tgt=player.position.clone();tgt.y+=CAM_H;
+  const hd=CAM_DIST*Math.cos(pitch);const vo=CAM_DIST*Math.sin(pitch);
+  camera.position.set(tgt.x+Math.sin(yaw)*hd,Math.max(.5,tgt.y+vo),tgt.z+Math.cos(yaw)*hd);
+  camera.lookAt(tgt)
+}
+
+function dashFwd(dist){const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+  const next=player.position.clone().add(fwd.multiplyScalar(dist));if(!collidesAt(next))player.position.copy(next)}
+function collidesAt(pos){const pb=new THREE.Box3(new THREE.Vector3(pos.x-.4,0,pos.z-.4),new THREE.Vector3(pos.x+.4,3,pos.z+.4));
+  for(const b of colliders)if(pb.intersectsBox(b))return true;return false}
+function getNearestEnemy(maxDist){let best=null,bd=maxDist;
+  for(const e of enemies){if(!e.userData.alive)continue;const d=player.position.distanceTo(e.position);if(d<bd){bd=d;best=e}}return best}
+function stunNearest(d){const e=getNearestEnemy(15);if(e){e.userData.stunUntil=T+d;spawnFx(e.position,0xffff00)}}
+function freezeAll(d){for(const e of enemies)if(e.userData.alive)e.userData.stunUntil=T+d}
+function fleeAll(){for(const e of enemies){if(!e.userData.alive)continue;const dir=e.position.clone().sub(player.position).normalize();e.position.add(dir.multiplyScalar(8));e.userData.stunUntil=T+2}}
+function spawnFx(pos,color){const m=new THREE.Mesh(new THREE.SphereGeometry(.5,8,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));
+  m.position.copy(pos);m.position.y+=1.5;scene.add(m);effects.push({mesh:m,life:.6})}
+function spawnHelper(pos){const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.35,1,4,8),new THREE.MeshStandardMaterial({color:0xff6600}));b.position.y=1;g.add(b);
+  g.position.copy(pos);scene.add(g);helpers.push({mesh:g,life:15})}
+
+function punch(){
+  const dmg=10*buffs.punchMult;
+  for(const e of enemies){
+    if(!e.userData.alive)continue;
+    if(player.position.distanceTo(e.position)<3){
+      damageEnemy(e,dmg);
+      const dir=e.position.clone().sub(player.position).normalize();
+      e.position.add(dir.multiplyScalar(1))
+    }
+  }
+  const fx=$('punchfx');fx.classList.remove('punch');void fx.offsetWidth;fx.classList.add('punch')
+}
+
+function damageEnemy(e,dmg){
+  e.userData.hp-=dmg;spawnFx(e.position,0xff0000);
+  if(e.userData.hp<=0&&e.userData.alive){
+    e.userData.alive=false;e.visible=false;S.kills++;S.xp+=10;
+    let reward=5;
+    if(buffs.viral){reward=10;buffs.viral=false;showToast('📱 VIRAL! +RM10')}
+    S.money+=reward;
+    if(S.xp>=S.level*30){S.level++;S.xp=0;showToast('⭐ LEVEL UP! Lvl '+S.level)}
+    updateHUD()
+  }
+}
+
+function updateHUD(){
+  $('money').textContent='RM '+S.money.toFixed(2);
+  $('level').textContent='Lvl '+S.level;
+  $('arch-hud').textContent=({athlete:'🏃 Athlete',art:'🎨 Art',science:'🔬 Science',politics:'🏛️ Politics',gang:'🥷 Gang'})[S.archetype];
+  $('hpfill').style.width=Math.max(0,S.hp/S.maxHp*100)+'%';
+  $('hptext').textContent=Math.max(0,Math.ceil(S.hp))+' / '+S.maxHp
+}
+
+function showToast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2000)
+}
+
+function buildAbilitiesUI(){
+  const container=$('abilities');container.innerHTML='';
+  S.abilities=ABILITY_DEFS[S.archetype];
+  S.abilities.forEach((ab,i)=>{
+    const el=document.createElement('div');el.className='ab ready';
+    el.innerHTML=`<span class="num">${i+1}</span><span class="ico">${ab.icon}</span><div class="cdt"></div>`;
+    el.title=ab.name;el.onclick=()=>activateAbility(i);container.appendChild(el)
+  })
+}
+
+function activateAbility(slot){
+  if(abilityCD[slot]>0)return;
+  const ab=S.abilities[slot];const result=ab.act();
+  if(result!==false)abilityCD[slot]=ab.cd;
+  showToast(ab.icon+' '+ab.name)
+}
+
+function addListeners(){
+  addEventListener('keydown',e=>{
+    keys[e.code]=true;
+    if(e.code==='Escape')document.exitPointerLock?.();
+    if(e.code==='Space')e.preventDefault();
+    const n=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);
+    if(n>=0)activateAbility(n)
+  });
+  addEventListener('keyup',e=>keys[e.code]=false);
+  renderer.domElement.addEventListener('click',()=>{
+    if(document.pointerLockElement!==renderer.domElement&&$('cutscene').classList.contains('hidden'))renderer.domElement.requestPointerLock()
+  });
+  addEventListener('mousedown',e=>{
+    if(e.button===0&&document.pointerLockElement===renderer.domElement)punch()
+  });
+  addEventListener('mousemove',e=>{
+    if(document.pointerLockElement!==renderer.domElement)return;
+    yaw-=e.movementX*.0025;
+    pitch+=e.movementY*.0025;
+    pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,pitch))
+  })
+}
+
+const clock=new THREE.Clock();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.05);T+=dt;
+  // Skip game logic during cutscenes
+  const inCutscene=!$('cutscene').classList.contains('hidden');
+  if(T>buffs.speedUntil)buffs.speed=1;
+  if(T>buffs.invisUntil)buffs.invisible=false;
+  if(T>buffs.punchUntil)buffs.punchMult=1;
+  if(!inCutscene){
+    const camFwd=new THREE.Vector3();camera.getWorldDirection(camFwd);camFwd.y=0;
+    if(camFwd.length()<.01)camFwd.set(0,0,-1);
+    camFwd.normalize();
+    const camRight=new THREE.Vector3().crossVectors(camFwd,new THREE.Vector3(0,1,0)).normalize();
+    const move=new THREE.Vector3();
+    if(keys['KeyW'])move.add(camFwd);
+    if(keys['KeyS'])move.sub(camFwd);
+    if(keys['KeyD'])move.add(camRight);
+    if(keys['KeyA'])move.sub(camRight);
+    if(move.length()>0)move.normalize();
+    const next=player.position.clone().addScaledVector(move,SPEED*buffs.speed*dt);
+    if(!collidesAt(next)){player.position.x=next.x;player.position.z=next.z}
+    if(keys['Space']&&onGround){velY=JUMP;onGround=false}
+    velY+=GRAVITY*dt;player.position.y+=velY*dt;
+    if(player.position.y<=0){player.position.y=0;velY=0;onGround=true}
+    if(move.length()>.1){
+      const ta=Math.atan2(move.x,move.z);
+      let diff=ta-player.rotation.y;
+      while(diff>Math.PI)diff-=Math.PI*2;
+      while(diff<-Math.PI)diff+=Math.PI*2;
+      player.rotation.y+=diff*.2
+    }
+    // Chapter tick
+    tickChapter()
+  }
+  // Cooldowns
+  const abilityEls=document.querySelectorAll('.ab');
+  for(let i=0;i<5;i++){
+    if(abilityCD[i]>0){
+      abilityCD[i]=Math.max(0,abilityCD[i]-dt);
+      const el=abilityEls[i];
+      if(abilityCD[i]>0){el.classList.remove('ready');el.classList.add('cd');el.querySelector('.cdt').textContent=Math.ceil(abilityCD[i])}
+      else{el.classList.remove('cd');el.classList.add('ready');el.querySelector('.cdt').textContent=''}
+    }
+  }
+  // Enemies
+  let nearest=null,nearestDist=Infinity;
+  for(const e of enemies){
+    if(!e.userData.alive)continue;
+    const d=player.position.distanceTo(e.position);
+    if(d<nearestDist){nearestDist=d;nearest=e}
+    if(T<e.userData.stunUntil)continue;
+    if(buffs.invisible)continue;
+    if(d<25&&d>1.5){
+      const dir=player.position.clone().sub(e.position);dir.y=0;dir.normalize();
+      e.position.addScaledVector(dir,e.userData.speed*dt);
+      e.rotation.y=Math.atan2(dir.x,dir.z)
+    }
+    if(d<2&&T-e.userData.lastAttack>1.5){
+      e.userData.lastAttack=T;S.hp-=6;spawnFx(player.position,0xff0000);updateHUD();
+      if(S.hp<=0){
+        S.hp=S.maxHp;S.money=Math.max(0,S.money-5);
+        player.position.set(0,0,8);
+        if(chapter.ravi&&chapter.ravi.userData.alive)chapter.ravi.position.set(0,0,-10);
+        showToast('💀 Mati! Respawn (-RM5)');updateHUD()
+      }
+    }
+  }
+  const eh=$('ehud');
+  if(nearest&&nearestDist<15&&!inCutscene){
+    eh.classList.add('show');
+    const label=nearest.userData.isBoss?'RAVI (BOSS)':'ENEMY';
+    eh.innerHTML=`<div class="ename">${label}</div><div class="ehptrack"><div class="ehpfill" style="width:${nearest.userData.hp/nearest.userData.maxHp*100}%"></div></div>`
+  }else eh.classList.remove('show');
+  // Helpers
+  for(let i=helpers.length-1;i>=0;i--){
+    const h=helpers[i];h.life-=dt;
+    if(h.life<=0){scene.remove(h.mesh);helpers.splice(i,1);continue}
+    let best=null,bd=20;
+    for(const e of enemies){if(!e.userData.alive)continue;const d=h.mesh.position.distanceTo(e.position);if(d<bd){bd=d;best=e}}
+    if(best){
+      const dir=best.position.clone().sub(h.mesh.position);dir.y=0;
+      if(dir.length()>1.5){dir.normalize();h.mesh.position.addScaledVector(dir,3*dt)}
+      else damageEnemy(best,5*dt)
+    }
+  }
+  // Effects
+  for(let i=effects.length-1;i>=0;i--){
+    const fx=effects[i];fx.life-=dt;
+    if(fx.life<=0){scene.remove(fx.mesh);effects.splice(i,1);continue}
+    fx.mesh.material.opacity=fx.life/.6;
+    fx.mesh.scale.setScalar(1+(.6-fx.life)*2)
+  }
+  // Camera
+  const tgt=player.position.clone();tgt.y+=CAM_H;
+  const hd=CAM_DIST*Math.cos(pitch);const vo=CAM_DIST*Math.sin(pitch);
+  const desired=new THREE.Vector3(tgt.x+Math.sin(yaw)*hd,Math.max(.5,tgt.y+vo),tgt.z+Math.cos(yaw)*hd);
+  camera.position.lerp(desired,1-Math.pow(.001,dt));
+  camera.lookAt(tgt);
+  renderer.render(scene,camera)
+}
+</script>
 </body>
 </html>
