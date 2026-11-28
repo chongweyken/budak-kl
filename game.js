@@ -288,13 +288,27 @@ function animate() {
   const forward = new THREE.Vector3( Math.sin(yaw), 0,  Math.cos(yaw)); // toward camera
   const right   = new THREE.Vector3( Math.cos(yaw), 0, -Math.sin(yaw));
 
+  // ----- FOOLPROOF MOVEMENT -----
   const move = new THREE.Vector3();
-  // REVERSED per your request: W goes toward camera-look direction
-  if (keys['KeyS']) move.sub(forward);
-  if (keys['KeyW']) move.add(forward);
-  if (keys['KeyD']) move.add(right);
-  if (keys['KeyA']) move.sub(right);
+
+  // Get the camera's actual look direction on the ground plane
+  const camForward = new THREE.Vector3();
+  camera.getWorldDirection(camForward);
+  camForward.y = 0;
+  camForward.normalize();
+
+  // Right = perpendicular to camera forward
+  const camRight = new THREE.Vector3();
+  camRight.crossVectors(camForward, new THREE.Vector3(0, 1, 0)).normalize();
+
+  // W = toward where camera faces
+  if (keys['KeyW']) move.add(camForward);
+  if (keys['KeyS']) move.sub(camForward);
+  if (keys['KeyD']) move.add(camRight);
+  if (keys['KeyA']) move.sub(camRight);
+
   if (move.length() > 0) move.normalize();
+  // ----- END FOOLPROOF MOVEMENT -----
 
   // Horizontal movement + collision
   const nextPos = player.position.clone().add(move.clone().multiplyScalar(SPEED * dt));
