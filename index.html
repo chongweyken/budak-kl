@@ -517,7 +517,7 @@ const chapter2 = [
 ];
 let chapter2_target = null;
 let chapter2_dbkl = null;
-let activeChapterList = chapter1;
+let activeChapterList = null;
 
 function buildPasarMalam(){
   for(let x=-40;x<=40;x+=8){
@@ -1486,7 +1486,141 @@ function makeMamak(x,z){const g=new THREE.Group();
   const u=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.2,8),new THREE.MeshStandardMaterial({color:0xffcc00}));u.position.y=3.2;u.castShadow=true;g.add(u);
   const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,3,8),lm);p.position.y=1.5;g.add(p);
   g.position.set(x,0,z);scene.add(g);registerLOD(g,x,z)}
+function makeHumanoid(opts){
+  const o = opts || {};
+  const skin = o.skin ?? 0xf2c896;
+  const shirt = o.shirt ?? 0xcc3333;
+  const pants = o.pants ?? 0x334466;
+  const hair = o.hair ?? 0x222222;
+  const scale = o.scale ?? 1;
+  const hasHair = o.hasHair !== false;
+  const hasEyes = o.hasEyes !== false;
+  const accessories = o.accessories || [];
 
+  const g = new THREE.Group();
+  const parts = {};
+
+  const legMat = new THREE.MeshStandardMaterial({color:pants,roughness:.85});
+  const legGeo = new THREE.BoxGeometry(0.3,0.8,0.35);
+  const legPivotL = new THREE.Group();
+  legPivotL.position.set(-0.22,0.85,0);
+  const legL = new THREE.Mesh(legGeo, legMat);
+  legL.position.y = -0.4;
+  legL.castShadow = true;
+  legPivotL.add(legL);
+  g.add(legPivotL);
+  parts.legL = legPivotL;
+  const legPivotR = new THREE.Group();
+  legPivotR.position.set(0.22,0.85,0);
+  const legR = new THREE.Mesh(legGeo, legMat);
+  legR.position.y = -0.4;
+  legR.castShadow = true;
+  legPivotR.add(legR);
+  g.add(legPivotR);
+  parts.legR = legPivotR;
+
+  const torsoMat = new THREE.MeshStandardMaterial({color:shirt,roughness:.85});
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.85,0.4), torsoMat);
+  torso.position.y = 1.28;
+  torso.castShadow = true;
+  g.add(torso);
+
+  const armGeo = new THREE.BoxGeometry(0.22,0.7,0.26);
+  const armPivotL = new THREE.Group();
+  armPivotL.position.set(-0.48,1.65,0);
+  const armL = new THREE.Mesh(armGeo, torsoMat);
+  armL.position.y = -0.35;
+  armL.castShadow = true;
+  armPivotL.add(armL);
+  g.add(armPivotL);
+  parts.armL = armPivotL;
+  const armPivotR = new THREE.Group();
+  armPivotR.position.set(0.48,1.65,0);
+  const armR = new THREE.Mesh(armGeo, torsoMat);
+  armR.position.y = -0.35;
+  armR.castShadow = true;
+  armPivotR.add(armR);
+  g.add(armPivotR);
+  parts.armR = armPivotR;
+
+  const skinMat = new THREE.MeshStandardMaterial({color:skin,roughness:.7});
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.15,0.22), skinMat);
+  neck.position.y = 1.78;
+  g.add(neck);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,0.5), skinMat);
+  head.position.y = 2.13;
+  head.castShadow = true;
+  g.add(head);
+  parts.head = head;
+
+  if(hasHair){
+    const hairMat = new THREE.MeshStandardMaterial({color:hair,roughness:.9});
+    const topHair = new THREE.Mesh(new THREE.BoxGeometry(0.58,0.16,0.53), hairMat);
+    topHair.position.y = 2.45;
+    g.add(topHair);
+    const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.58,0.3,0.15), hairMat);
+    backHair.position.set(0,2.3,-0.2);
+    g.add(backHair);
+  }
+
+  if(hasEyes){
+    const eyeMat = new THREE.MeshBasicMaterial({color:0x111111});
+    const eyeGeo = new THREE.BoxGeometry(0.09,0.11,0.02);
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(-0.13,2.15,0.26);
+    g.add(eyeL);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeR.position.set(0.13,2.15,0.26);
+    g.add(eyeR);
+  }
+
+  for(const acc of accessories){
+    if(acc.type === 'moustache'){
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.38,0.07,0.06), new THREE.MeshBasicMaterial({color:acc.color||0x000000}));
+      m.position.set(0,1.98,0.26);
+      g.add(m);
+    }
+    if(acc.type === 'helmet'){
+      const helm = new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8,0,Math.PI*2,0,Math.PI*0.55), new THREE.MeshStandardMaterial({color:acc.color||0xff0000,metalness:.5}));
+      helm.position.y = 2.32;
+      g.add(helm);
+    }
+    if(acc.type === 'chain'){
+      const c = new THREE.Mesh(new THREE.TorusGeometry(0.3,0.045,6,12), new THREE.MeshStandardMaterial({color:0xffcc00,metalness:.9,roughness:.2}));
+      c.position.y = 1.6;
+      c.rotation.x = Math.PI/2;
+      g.add(c);
+    }
+    if(acc.type === 'beard'){
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.16,0.06), new THREE.MeshBasicMaterial({color:acc.color||0x000000}));
+      b.position.set(0,1.88,0.26);
+      g.add(b);
+    }
+  }
+
+  g.scale.set(scale,scale,scale);
+  g.userData.parts = parts;
+  g.userData.animPhase = 0;
+  return g;
+}
+
+function animateHumanoid(g, moving, dt){
+  const parts = g.userData.parts;
+  if(!parts)return;
+  if(moving){
+    g.userData.animPhase = (g.userData.animPhase||0) + dt * 12;
+    const s = Math.sin(g.userData.animPhase) * 0.55;
+    if(parts.legL) parts.legL.rotation.x = s;
+    if(parts.legR) parts.legR.rotation.x = -s;
+    if(parts.armL) parts.armL.rotation.x = -s * 0.7;
+    if(parts.armR) parts.armR.rotation.x = s * 0.7;
+  } else {
+    ['legL','legR','armL','armR'].forEach(k => {
+      if(parts[k]) parts[k].rotation.x *= 0.8;
+    });
+  }
+}
 function buildPlayer(){
   player=new THREE.Group();
   const b=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.2,4,8),new THREE.MeshStandardMaterial({color:S.shirt}));b.position.y=1.2;b.castShadow=true;player.add(b);
