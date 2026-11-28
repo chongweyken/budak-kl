@@ -1,5 +1,6 @@
 // ============================================================
-// BUDak KL — Phase 2.2 (WASD + vertical camera fixed)
+// BUDak KL — Phase 2.3 (DEBUG VERSION)
+// On-screen debug panel to find the W/S bug
 // ============================================================
 
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
@@ -16,19 +17,26 @@ const camera = new THREE.PerspectiveCamera(
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
+
+// ---------- DEBUG PANEL ----------
+const debugEl = document.createElement('div');
+debugEl.style.cssText = `
+  position: fixed; top: 70px; left: 16px;
+  background: rgba(0,0,0,0.85); color: #0f0;
+  font-family: monospace; font-size: 12px;
+  padding: 10px 14px; border-radius: 8px;
+  z-index: 9999; line-height: 1.6; white-space: pre;
+  border: 1px solid #0f0;
+`;
+debugEl.textContent = 'DEBUG: loading...';
+document.body.appendChild(debugEl);
 
 // ---------- LIGHTING ----------
 scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 0.9));
 const sun = new THREE.DirectionalLight(0xfff2cc, 1.2);
 sun.position.set(30, 60, 20);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -60;
-sun.shadow.camera.right = 60;
-sun.shadow.camera.top = 60;
-sun.shadow.camera.bottom = -60;
 scene.add(sun);
 
 // ---------- GROUND ----------
@@ -43,7 +51,6 @@ scene.add(ground);
 const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9a9a9a });
 const sw1 = new THREE.Mesh(new THREE.BoxGeometry(200, 0.2, 8), sidewalkMat);
 sw1.position.set(0, 0.1, 14);
-sw1.receiveShadow = true;
 scene.add(sw1);
 const sw2 = sw1.clone(); sw2.position.z = -14; scene.add(sw2);
 
@@ -56,7 +63,6 @@ for (let i = -80; i <= 80; i += 8) {
 
 // ---------- BUILDINGS ----------
 const buildingColors = [0xe8c39e, 0xc8d8e8, 0xf2d3b3, 0xb8c8d8, 0xe8d0a0, 0xd0b0a0];
-
 function makeBuilding(x, z, w, d, h, color) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(w, h, d),
@@ -66,24 +72,8 @@ function makeBuilding(x, z, w, d, h, color) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   scene.add(mesh);
-
-  const winMat = new THREE.MeshBasicMaterial({ color: 0x2a3a5a });
-  const rows = Math.floor(h / 3);
-  const cols = Math.max(1, Math.floor(w / 3));
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), winMat);
-      win.position.set(
-        x - w / 2 + 1.5 + c * (w - 3) / Math.max(1, cols - 1),
-        2.5 + r * 3,
-        z + d / 2 + 0.01
-      );
-      scene.add(win);
-    }
-  }
   return mesh;
 }
-
 makeBuilding(-30, 20, 12, 10, 14, buildingColors[0]);
 makeBuilding(-15, 20, 12, 10, 20, buildingColors[1]);
 makeBuilding(0, 20, 12, 10, 10, buildingColors[2]);
@@ -103,9 +93,7 @@ function makeMamakStall(x, z) {
     new THREE.MeshStandardMaterial({ color: 0xcc3333 })
   );
   table.position.y = 1;
-  table.castShadow = true;
   group.add(table);
-
   const legMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
   for (const [lx, lz] of [[-1.2, -0.7], [1.2, -0.7], [-1.2, 0.7], [1.2, 0.7]]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 8), legMat);
@@ -117,12 +105,10 @@ function makeMamakStall(x, z) {
     new THREE.MeshStandardMaterial({ color: 0xffcc00 })
   );
   umb.position.y = 3.2;
-  umb.castShadow = true;
   group.add(umb);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), legMat);
   pole.position.y = 1.5;
   group.add(pole);
-
   group.position.set(x, 0, z);
   scene.add(group);
 }
@@ -139,7 +125,6 @@ const body = new THREE.Mesh(
 body.position.y = 1.2;
 body.castShadow = true;
 player.add(body);
-
 const head = new THREE.Mesh(
   new THREE.SphereGeometry(0.35, 16, 16),
   new THREE.MeshStandardMaterial({ color: 0xf2c896 })
@@ -148,7 +133,7 @@ head.position.y = 2.1;
 head.castShadow = true;
 player.add(head);
 
-// "Nose" cone so you can see facing direction
+// Nose to show facing direction
 const nose = new THREE.Mesh(
   new THREE.ConeGeometry(0.1, 0.3, 8),
   new THREE.MeshStandardMaterial({ color: 0x000000 })
@@ -163,11 +148,10 @@ scene.add(player);
 // ---------- NPCs ----------
 const npcs = [];
 const npcData = [
-  { name: 'Uncle Sam', line: 'Boss, mau teh tarik? Satu ringgit je.', color: 0x3399cc, x: -8, z: 10 },
-  { name: 'Makcik Nora', line: 'Eh budak, kenapa luar rumah malam-malam?', color: 0xcc66cc, x: 8, z: 10 },
-  { name: 'Ah Keong', line: 'Woi, jangan kacau kedai saya ah.', color: 0x66cc66, x: 0, z: -10 },
+  { name: 'Uncle Sam', line: 'Boss, mau teh tarik?', color: 0x3399cc, x: -8, z: 10 },
+  { name: 'Makcik Nora', line: 'Eh budak...', color: 0xcc66cc, x: 8, z: 10 },
+  { name: 'Ah Keong', line: 'Woi jangan kacau.', color: 0x66cc66, x: 0, z: -10 },
 ];
-
 for (const d of npcData) {
   const npc = new THREE.Group();
   const nb = new THREE.Mesh(
@@ -175,14 +159,12 @@ for (const d of npcData) {
     new THREE.MeshStandardMaterial({ color: d.color })
   );
   nb.position.y = 1.2;
-  nb.castShadow = true;
   npc.add(nb);
   const nh = new THREE.Mesh(
     new THREE.SphereGeometry(0.35, 16, 16),
     new THREE.MeshStandardMaterial({ color: 0xf2c896 })
   );
   nh.position.y = 2.1;
-  nh.castShadow = true;
   npc.add(nh);
   npc.position.set(d.x, 0, d.z);
   npc.userData = d;
@@ -191,11 +173,7 @@ for (const d of npcData) {
 }
 
 // ============================================================
-// THIRD-PERSON CAMERA — FIXED
-// ============================================================
-// yaw   : horizontal orbit angle (mouse X)
-// pitch : vertical orbit angle (mouse Y), 0 = level, positive = camera BELOW target looking UP
-// We define it so that moving mouse UP tilts the camera to look UP at the player.
+// CAMERA STATE
 // ============================================================
 let yaw = 0;
 let pitch = 0.35;
@@ -219,7 +197,6 @@ renderer.domElement.addEventListener('click', () => {
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== renderer.domElement) return;
   yaw -= e.movementX * 0.0025;
-  // FIXED: pitch sign flipped so mouse-up looks up, mouse-down looks down
   pitch -= e.movementY * 0.0025;
   pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
 });
@@ -231,7 +208,6 @@ const GRAVITY = -25;
 const JUMP_POWER = 9;
 const SPEED = 6;
 
-// Building collision boxes
 const buildingBoxes = [];
 scene.children.forEach(c => {
   if (c.geometry && c.geometry.type === 'BoxGeometry' && c.position.y > 3) {
@@ -263,15 +239,12 @@ function updateCamera(dt) {
   camTarget.copy(player.position);
   camTarget.y += CAM_HEIGHT_TARGET;
 
-  // FIXED: when pitch is 0 -> camera is level behind player
-  //        when pitch > 0 -> camera drops lower and looks UP
-  //        when pitch < 0 -> camera rises and looks DOWN
   const horizDist = CAM_DISTANCE * Math.cos(pitch);
   const vertOffset = CAM_DISTANCE * Math.sin(pitch);
 
   camDesired.x = camTarget.x + Math.sin(yaw) * horizDist;
   camDesired.z = camTarget.z + Math.cos(yaw) * horizDist;
-  camDesired.y = camTarget.y - vertOffset;   // <-- FIXED sign
+  camDesired.y = camTarget.y - vertOffset;
 
   camera.position.lerp(camDesired, 1 - Math.pow(0.001, dt));
   camera.lookAt(camTarget);
@@ -279,38 +252,30 @@ function updateCamera(dt) {
 
 // ---------- GAME LOOP ----------
 const clock = new THREE.Clock();
+let debugTimer = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  // FIXED: WASD directions — W now moves forward relative to camera
-  const forward = new THREE.Vector3( Math.sin(yaw), 0,  Math.cos(yaw)); // toward camera
-  const right   = new THREE.Vector3( Math.cos(yaw), 0, -Math.sin(yaw));
-
-  // ----- FOOLPROOF MOVEMENT -----
-  const move = new THREE.Vector3();
-
-  // Get the camera's actual look direction on the ground plane
+  // Camera-relative movement
   const camForward = new THREE.Vector3();
   camera.getWorldDirection(camForward);
   camForward.y = 0;
   camForward.normalize();
 
-  // Right = perpendicular to camera forward
   const camRight = new THREE.Vector3();
   camRight.crossVectors(camForward, new THREE.Vector3(0, 1, 0)).normalize();
 
-  // W = toward where camera faces
+  const move = new THREE.Vector3();
   if (keys['KeyW']) move.add(camForward);
   if (keys['KeyS']) move.sub(camForward);
   if (keys['KeyD']) move.add(camRight);
   if (keys['KeyA']) move.sub(camRight);
 
   if (move.length() > 0) move.normalize();
-  // ----- END FOOLPROOF MOVEMENT -----
 
-  // Horizontal movement + collision
+  // Move + collision
   const nextPos = player.position.clone().add(move.clone().multiplyScalar(SPEED * dt));
   const playerBox = new THREE.Box3(
     new THREE.Vector3(nextPos.x - 0.4, nextPos.y, nextPos.z - 0.4),
@@ -325,7 +290,7 @@ function animate() {
     player.position.z = nextPos.z;
   }
 
-  // Jump / gravity
+  // Jump
   if (keys['Space'] && isOnGround) {
     velocityY = JUMP_POWER;
     isOnGround = false;
@@ -338,7 +303,7 @@ function animate() {
     isOnGround = true;
   }
 
-  // Rotate player body to face movement direction
+  // Face movement direction
   if (move.length() > 0.1) {
     const targetAngle = Math.atan2(move.x, move.z);
     let diff = targetAngle - player.rotation.y;
@@ -347,7 +312,7 @@ function animate() {
     player.rotation.y += diff * 0.25;
   }
 
-  // NPC proximity
+  // NPC dialogue
   let nearest = null;
   let nearestDist = 3;
   for (const npc of npcs) {
@@ -359,11 +324,29 @@ function animate() {
 
   updateCamera(dt);
   renderer.render(scene, camera);
+
+  // ---------- DEBUG UPDATE (every 0.1s) ----------
+  debugTimer += dt;
+  if (debugTimer > 0.1) {
+    debugTimer = 0;
+    debugEl.textContent =
+      `KEYS PRESSED:\n` +
+      `  W: ${!!keys['KeyW']}  A: ${!!keys['KeyA']}  S: ${!!keys['KeyS']}  D: ${!!keys['KeyD']}\n` +
+      `\nCAMERA:\n` +
+      `  yaw:   ${yaw.toFixed(2)}\n` +
+      `  pitch: ${pitch.toFixed(2)}\n` +
+      `  pos:   (${camera.position.x.toFixed(1)}, ${camera.position.y.toFixed(1)}, ${camera.position.z.toFixed(1)})\n` +
+      `\nPLAYER:\n` +
+      `  pos:   (${player.position.x.toFixed(2)}, ${player.position.y.toFixed(2)}, ${player.position.z.toFixed(2)})\n` +
+      `\nMOVE VECTOR:\n` +
+      `  x: ${move.x.toFixed(2)}  y: ${move.y.toFixed(2)}  z: ${move.z.toFixed(2)}\n` +
+      `  length: ${move.length().toFixed(2)}\n` +
+      `  blocked: ${blocked}`;
+  }
 }
 
 animate();
 
-// ---------- RESIZE ----------
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
