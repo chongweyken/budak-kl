@@ -434,21 +434,25 @@ const chapter1 = [
   // 5 - mamak recon
   {type:'objective',eyebrow:'MISI 4',title:'Mamak Recon',desc:'Cari Uncle Sam di mamak. Beli teh tarik (RM2).',
     onStart:()=>{spawnUncle()},
-    check:()=>chapter.uncle && player.position.distanceTo(chapter.uncle.position)<3,
     onTick:()=>{
+      const step=chapter1[chapter.step];
+      if(step.done)return;
       if(chapter.uncle && player.position.distanceTo(chapter.uncle.position)<3){
         if(S.money>=2){
+          step.done=true;
           S.money-=2;updateHUD();
           showToast('☕ Beli teh tarik (-RM2)');
           playCutscene([
             {speaker:'UNCLE SAM',text:'Ah machan! You cari Ravi ah? Dia selalu lepak kat belakang kedai.'},
             {speaker:'UNCLE SAM',text:'Tapi machan, dia ada kawan-kawan. Be careful ah.'},
             {speaker:'KAU',text:'Terima kasih Uncle!'}
-          ],()=>advanceChapter());
-          chapter.step++
+          ],()=>{
+            S.money+=10;S.xp+=25;updateHUD();
+            showToast('✅ Mamak Recon complete! +RM10');
+            advanceChapter();
+          });
         } else {
           showToast('❌ Perlukan RM2 untuk teh tarik');
-          chapter.step++
         }
       }
     }},
@@ -899,6 +903,10 @@ function loop(){
   camera.lookAt(tgt);
   renderer.render(scene,camera)
 }
+
+window.startFlow = startFlow;
+window.backHome = backHome;
+window.restartGame = restartGame;
 </script>
 </body>
 </html>
