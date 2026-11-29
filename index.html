@@ -1451,7 +1451,6 @@ function pickPedestrianTarget(g){
   p.targetX = p.homeX;
   p.targetZ = p.homeZ;
 }
-}
 function updatePedestrians(dt){
   for(let i = pedestrians.length - 1; i >= 0; i--){
     const g = pedestrians[i];
@@ -1538,7 +1537,7 @@ function tryMovePed(g, dir, step){
   if(!collidesAt(alt1)){ g.position.x = alt1.x; g.position.z = alt1.z; }
   else if(!collidesAt(alt2)){ g.position.x = alt2.x; g.position.z = alt2.z; }
 }
-}
+
 
 // ===================== MRT STATIONS =====================
 function makeMRTStation(x,z,name){
