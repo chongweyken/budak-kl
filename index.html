@@ -1248,22 +1248,121 @@ window.closeChapterEnd=()=>{document.getElementById('chapter-end').classList.add
 // ===================== DRIVABLE CARS =====================
 function makeDrivableCar(x,z,rot){
   const g = new THREE.Group();
-  const cols = [0xcc3333,0x3366cc,0xffaa00,0x33aa55,0xdd3366,0x22ccaa];
+  const cols = [0xcc3333,0x3366cc,0xffaa00,0x33aa55,0xdd3366,0x22ccaa,0x222222,0xf0f0f0];
   const col = cols[Math.floor(Math.random()*cols.length)];
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.5,1,1.6), new THREE.MeshStandardMaterial({color:col,metalness:.4,roughness:.4}));
-  body.position.y=.75;body.castShadow=true;g.add(body);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,1.4), new THREE.MeshStandardMaterial({color:0x88aacc,metalness:.6,roughness:.2}));
-  cabin.position.set(-.2,1.6,0);cabin.castShadow=true;g.add(cabin);
-  const wm = new THREE.MeshStandardMaterial({color:0x111111});
+
+  // Lower skirt (chassis)
+  const skirt = new THREE.Mesh(
+    new THREE.BoxGeometry(2.3, 0.45, 4.6),
+    new THREE.MeshStandardMaterial({color:0x111111, roughness:.9})
+  );
+  skirt.position.y = 0.55;
+  g.add(skirt);
+
+  // Main body (length along Z = forward)
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 0.9, 4.5),
+    new THREE.MeshStandardMaterial({color:col, metalness:.5, roughness:.35})
+  );
+  body.position.y = 0.95;
+  body.castShadow = true;
+  g.add(body);
+
+  // Cabin (tinted glass)
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.85, 2.3),
+    new THREE.MeshStandardMaterial({color:0x88aacc, metalness:.7, roughness:.15, transparent:true, opacity:.85})
+  );
+  cabin.position.set(0, 1.85, -0.2);
+  cabin.castShadow = true;
+  g.add(cabin);
+
+  // Roof
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.1, 2.2),
+    new THREE.MeshStandardMaterial({color:col, metalness:.5, roughness:.35})
+  );
+  roof.position.set(0, 2.32, -0.2);
+  g.add(roof);
+
+  // Headlights (front, +Z direction)
+  const hlMat = new THREE.MeshStandardMaterial({color:0xffffcc, emissive:0xffff88, emissiveIntensity:1.5});
+  for(const hx of [-0.7, 0.7]){
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.1), hlMat);
+    hl.position.set(hx, 1.0, 2.28);
+    g.add(hl);
+  }
+
+  // Taillights (rear, -Z direction)
+  const tlMat = new THREE.MeshStandardMaterial({color:0xff3333, emissive:0xff0000, emissiveIntensity:1.2});
+  for(const tx of [-0.7, 0.7]){
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.1), tlMat);
+    tl.position.set(tx, 1.0, -2.28);
+    g.add(tl);
+  }
+
+  // Front + rear bumper (chrome)
+  const bumpMat = new THREE.MeshStandardMaterial({color:0x777777, metalness:.9, roughness:.2});
+  const fbump = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.3, 0.2), bumpMat);
+  fbump.position.set(0, 0.55, 2.32);
+  g.add(fbump);
+  const rbump = fbump.clone();
+  rbump.position.set(0, 0.55, -2.32);
+  g.add(rbump);
+
+  // License plates
+  const plateMat = new THREE.MeshStandardMaterial({color:0x111111});
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 0.05), plateMat);
+  plate.position.set(0, 0.55, 2.44);
+  g.add(plate);
+  const plateR = plate.clone();
+  plateR.position.set(0, 0.55, -2.44);
+  g.add(plateR);
+
+  // Wheels — each in its own pivot so spin looks correct
+  const wm = new THREE.MeshStandardMaterial({color:0x111111, roughness:.9});
+  const rimMat = new THREE.MeshStandardMaterial({color:0xcccccc, metalness:.95, roughness:.15});
   const wheels = [];
-  [[-1.1,.85],[1.1,.85],[-1.1,-.85],[1.1,-.85]].forEach(([wx,wz])=>{
-    const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.3,12),wm);
-    w.rotation.x=Math.PI/2;w.position.set(wx,.4,wz);g.add(w);wheels.push(w);
-  });
-  g.position.set(x,0,z);g.rotation.y=rot;
-  g.userData = {wheels, enterable:true};
+  const wheelPositions = [
+    [-1.15, 1.5], [1.15, 1.5],
+    [-1.15, -1.5], [1.15, -1.5]
+  ];
+  for(const [wx, wz] of wheelPositions){
+    const pivot = new THREE.Group();
+    pivot.position.set(wx, 0.5, wz);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 16), wm);
+    w.rotation.z = Math.PI / 2;
+    w.castShadow = true;
+    pivot.add(w);
+    // Rim (smaller cylinder, sticks out slightly on outer side)
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.37, 12), rimMat);
+    rim.rotation.z = Math.PI / 2;
+    pivot.add(rim);
+    // Spoke marker (so wheel spin is visible)
+    const marker = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.08, 0.5),
+      new THREE.MeshStandardMaterial({color:0xffffff})
+    );
+    pivot.add(marker);
+    g.add(pivot);
+    wheels.push(pivot);
+  }
+
+  // Side mirrors
+  for(const mx of [-1.2, 1.2]){
+    const mirror = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.15, 0.3),
+      new THREE.MeshStandardMaterial({color:0x222222})
+    );
+    mirror.position.set(mx, 1.9, 0.8);
+    g.add(mirror);
+  }
+
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  g.userData = {wheels, enterable:true, type:'car'};
   scene.add(g);
-  registerLOD(g,x,z);
+  registerLOD(g, x, z);
   parkedCars.push(g);
   return g;
 }
@@ -1288,7 +1387,7 @@ function enterCar(car){
 function exitCar(){
   if(!currentCar)return;
   const side = new THREE.Vector3(Math.cos(currentCar.rotation.y), 0, -Math.sin(currentCar.rotation.y));
-  player.position.copy(currentCar.position).addScaledVector(side,2);
+  player.position.copy(currentCar.position).addScaledVector(side,2.6);
   player.position.y = 0;
   player.visible = true;
   isInCar = false;
@@ -1784,23 +1883,26 @@ function loop(){
     tickChapter()
   }
 
-  // Car driving
+   // Car driving
   if(isInCar && currentCar && $('interact-modal').classList.contains('hidden')){
     const accel = 25;
     const maxSpeed = 22;
+    const maxReverse = 8;
 
     if(keys['KeyW']) carSpeed = Math.min(maxSpeed, carSpeed + accel*dt);
-    else if(keys['KeyS']) carSpeed = Math.max(-maxSpeed*0.4, carSpeed - accel*dt);
+    else if(keys['KeyS']) carSpeed = Math.max(-maxReverse, carSpeed - accel*dt);
     else carSpeed *= 0.96;
+    if(Math.abs(carSpeed) < 0.1) carSpeed = 0;
 
     let turnRate = 0;
     if(Math.abs(carSpeed) > 0.5){
-      if(keys['KeyA']) turnRate = -2.2 * Math.sign(carSpeed);
-      if(keys['KeyD']) turnRate = 2.2 * Math.sign(carSpeed);
+      if(keys['KeyA']) turnRate = -2.2;
+      if(keys['KeyD']) turnRate = 2.2;
     }
     carAngle += turnRate * dt * Math.min(1, Math.abs(carSpeed) / 6);
     currentCar.rotation.y = carAngle;
 
+    // Forward = +Z rotated by carAngle. Model faces +Z, so they match.
     const fwd = new THREE.Vector3(Math.sin(carAngle), 0, Math.cos(carAngle));
     const nextPos = currentCar.position.clone().addScaledVector(fwd, carSpeed * dt);
 
@@ -1815,12 +1917,13 @@ function loop(){
     if(!blocked){
       currentCar.position.copy(nextPos);
     } else {
-      carSpeed *= 0.2;
+      carSpeed *= 0.1;
     }
 
+    // Spin wheels (pivot rotates on X axis = the wheel's axle)
     if(currentCar.userData.wheels){
       for(const w of currentCar.userData.wheels){
-        w.rotation.z -= carSpeed * dt * 4;
+        w.rotation.x += carSpeed * dt * 3;
       }
     }
     player.position.copy(currentCar.position);
