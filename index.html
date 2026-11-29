@@ -1622,11 +1622,11 @@ function animateHumanoid(g, moving, dt){
   }
 }
 function buildPlayer(){
-  player=new THREE.Group();
-  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.2,4,8),new THREE.MeshStandardMaterial({color:S.shirt}));b.position.y=1.2;b.castShadow=true;player.add(b);
-  const h=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:S.skin}));h.position.y=2.1;h.castShadow=true;player.add(h);
-  const hr=new THREE.Mesh(new THREE.SphereGeometry(.37,16,16,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:S.hair}));hr.position.y=2.1;player.add(hr);
-  player.position.set(0,0,8);scene.add(player);
+  player = makeHumanoid({
+    skin:S.skin, shirt:S.shirt, pants:0x334466, hair:S.hair
+  });
+  player.position.set(0,0,8);
+  scene.add(player);
   const tgt=player.position.clone();tgt.y+=CAM_H;
   const hd=CAM_DIST*Math.cos(pitch);const vo=CAM_DIST*Math.sin(pitch);
   camera.position.set(tgt.x+Math.sin(yaw)*hd,Math.max(.5,tgt.y+vo),tgt.z+Math.cos(yaw)*hd);
@@ -1786,23 +1786,38 @@ function loop(){
 
   // Car driving
   if(isInCar && currentCar && $('interact-modal').classList.contains('hidden')){
-    const accel = 12;
-    const maxSpeed = 20;
-    const friction = 0.88;
-    if(keys['KeyW']) carSpeed += accel*dt;
-    if(keys['KeyS']) carSpeed -= accel*dt;
-    carSpeed *= friction;
-    carSpeed = Math.max(-maxSpeed*0.5, Math.min(maxSpeed, carSpeed));
+    const accel = 25;
+    const maxSpeed = 22;
+
+    if(keys['KeyW']) carSpeed = Math.min(maxSpeed, carSpeed + accel*dt);
+    else if(keys['KeyS']) carSpeed = Math.max(-maxSpeed*0.4, carSpeed - accel*dt);
+    else carSpeed *= 0.96;
+
     let turnRate = 0;
-    if(Math.abs(carSpeed)>0.5){
-      if(keys['KeyA']) turnRate = -1.8 * Math.sign(carSpeed);
-      if(keys['KeyD']) turnRate = 1.8 * Math.sign(carSpeed);
+    if(Math.abs(carSpeed) > 0.5){
+      if(keys['KeyA']) turnRate = -2.2 * Math.sign(carSpeed);
+      if(keys['KeyD']) turnRate = 2.2 * Math.sign(carSpeed);
     }
-    carAngle += turnRate * dt;
+    carAngle += turnRate * dt * Math.min(1, Math.abs(carSpeed) / 6);
     currentCar.rotation.y = carAngle;
+
     const fwd = new THREE.Vector3(Math.sin(carAngle), 0, Math.cos(carAngle));
-    currentCar.position.addScaledVector(fwd, carSpeed * dt);
-    // wheel rotation
+    const nextPos = currentCar.position.clone().addScaledVector(fwd, carSpeed * dt);
+
+    const carBox = new THREE.Box3(
+      new THREE.Vector3(nextPos.x - 1.8, 0, nextPos.z - 1.8),
+      new THREE.Vector3(nextPos.x + 1.8, 2, nextPos.z + 1.8)
+    );
+    let blocked = false;
+    for(const b of colliders){
+      if(carBox.intersectsBox(b)){ blocked = true; break; }
+    }
+    if(!blocked){
+      currentCar.position.copy(nextPos);
+    } else {
+      carSpeed *= 0.2;
+    }
+
     if(currentCar.userData.wheels){
       for(const w of currentCar.userData.wheels){
         w.rotation.z -= carSpeed * dt * 4;
@@ -1812,7 +1827,6 @@ function loop(){
     player.position.y = 0;
     player.rotation.y = carAngle;
   }
-
   // Update pedestrians
   updatePedestrians(dt);
 
