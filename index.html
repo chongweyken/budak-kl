@@ -925,7 +925,7 @@ function buildScene(){
 
   // Pedestrians
   spawnPedestrians();
-
+  spawnNPCCars(10);
   addEventListener('resize',()=>{
     camera.aspect=innerWidth/innerHeight;
     camera.updateProjectionMatrix();
@@ -1370,6 +1370,7 @@ function makeDrivableCar(x,z,rot){
 function findNearestCar(maxDist){
   let best=null,bd=maxDist;
   for(const c of parkedCars){
+    if(c.userData.enterable === false) continue;
     const d = player.position.distanceTo(c.position);
     if(d<bd){bd=d;best=c}
   }
@@ -1419,9 +1420,14 @@ function spawnPedestrians(){
       const ang = Math.random()*Math.PI*2;
       const dist = Math.random()*zone.r;
       g.position.set(zone.x+Math.cos(ang)*dist, 0, zone.z+Math.sin(ang)*dist);
-      g.userData.pedestrian = {
+          g.userData.pedestrian = {
         homeX:zone.x, homeZ:zone.z, homeR:zone.r,
-        targetX:0, targetZ:0, speed:1.5+Math.random()*1
+        targetX:0, targetZ:0, speed:1.5+Math.random()*1,
+        hp: 30, maxHp: 30,
+        state: 'wander',                                 // wander | hostile | fleeing | dead
+        personality: Math.random() < 0.55 ? 'runner' : 'fighter',
+        lastAttack: 0,
+        deadAt: 0
       };
       pickPedestrianTarget(g);
       scene.add(g);
@@ -1431,23 +1437,107 @@ function spawnPedestrians(){
 }
 function pickPedestrianTarget(g){
   const p = g.userData.pedestrian;
-  const ang = Math.random()*Math.PI*2;
-  const dist = Math.random()*p.homeR;
-  p.targetX = p.homeX + Math.cos(ang)*dist;
-  p.targetZ = p.homeZ + Math.sin(ang)*dist;
+  for(let attempt = 0; attempt < 5; attempt++){
+    const ang = Math.random()*Math.PI*2;
+    const dist = Math.random()*p.homeR;
+    const tx = p.homeX + Math.cos(ang)*dist;
+    const tz = p.homeZ + Math.sin(ang)*dist;
+    if(!collidesAt(new THREE.Vector3(tx, 0, tz))){
+      p.targetX = tx;
+      p.targetZ = tz;
+      return;
+    }
+  }
+  p.targetX = p.homeX;
+  p.targetZ = p.homeZ;
+}
 }
 function updatePedestrians(dt){
-  for(const g of pedestrians){
+  for(let i = pedestrians.length - 1; i >= 0; i--){
+    const g = pedestrians[i];
     const p = g.userData.pedestrian;
+    if(!p) continue;
+
+    // --- DEAD: fall over + fade out ---
+    if(p.state === 'dead'){
+      const t = T - p.deadAt;
+      g.rotation.z = Math.min(Math.PI * 0.5, t * 4);
+      g.position.y = -Math.min(0.4, t * 0.4);
+      g.traverse(o => {
+        if(o.material){
+          o.material.transparent = true;
+          o.material.opacity = Math.max(0, 1 - t / 2.5);
+        }
+      });
+      if(t > 2.5){ scene.remove(g); pedestrians.splice(i, 1); }
+      continue;
+    }
+
+    const dToPlayer = player.position.distanceTo(g.position);
+
+    // --- HOSTILE: chase & melee ---
+    if(p.state === 'hostile'){
+      if(dToPlayer < 1.9){
+        if(T - p.lastAttack > 1.2){
+          p.lastAttack = T;
+          S.hp -= 5;
+          spawnFx(player.position, 0xff0000);
+          updateHUD();
+          if(S.hp <= 0) playerDie();
+        }
+        g.rotation.y = Math.atan2(player.position.x - g.position.x, player.position.z - g.position.z);
+        animateHumanoid(g, false, dt);
+      } else if(dToPlayer < 40){
+        const dir = new THREE.Vector3(player.position.x - g.position.x, 0, player.position.z - g.position.z).normalize();
+        tryMovePed(g, dir, (p.speed + 2.5) * dt);
+        g.rotation.y = Math.atan2(dir.x, dir.z);
+        animateHumanoid(g, true, dt);
+      } else {
+        p.state = 'wander';
+        p.homeX = g.position.x; p.homeZ = g.position.z;
+        pickPedestrianTarget(g);
+      }
+      continue;
+    }
+
+    // --- FLEEING: run away, then calm down ---
+    if(p.state === 'fleeing'){
+      if(dToPlayer < 25){
+        const away = new THREE.Vector3(g.position.x - player.position.x, 0, g.position.z - player.position.z);
+        if(away.length() < 0.1) away.set(1, 0, 0);
+        away.normalize();
+        tryMovePed(g, away, (p.speed + 3) * dt);
+        g.rotation.y = Math.atan2(away.x, away.z);
+        animateHumanoid(g, true, dt);
+      } else {
+        p.state = 'wander';
+        p.homeX = g.position.x; p.homeZ = g.position.z;
+        pickPedestrianTarget(g);
+      }
+      continue;
+    }
+
+    // --- WANDER (default) ---
     const dx = p.targetX - g.position.x;
     const dz = p.targetZ - g.position.z;
-    const d = Math.sqrt(dx*dx+dz*dz);
-    if(d<1.5){pickPedestrianTarget(g);continue}
-    const dir = new THREE.Vector3(dx/d,0,dz/d);
-    g.position.addScaledVector(dir, p.speed*dt);
+    const d = Math.sqrt(dx*dx + dz*dz);
+    if(d < 1.5){ pickPedestrianTarget(g); animateHumanoid(g, false, dt); continue; }
+    const dir = new THREE.Vector3(dx/d, 0, dz/d);
+    tryMovePed(g, dir, p.speed * dt);
     g.rotation.y = Math.atan2(dir.x, dir.z);
     animateHumanoid(g, true, dt);
   }
+}
+
+function tryMovePed(g, dir, step){
+  const next = new THREE.Vector3(g.position.x + dir.x * step, 0, g.position.z + dir.z * step);
+  if(!collidesAt(next)){ g.position.x = next.x; g.position.z = next.z; return; }
+  const perp = new THREE.Vector3(-dir.z, 0, dir.x);
+  const alt1 = new THREE.Vector3(g.position.x + perp.x * step, 0, g.position.z + perp.z * step);
+  const alt2 = new THREE.Vector3(g.position.x - perp.x * step, 0, g.position.z - perp.z * step);
+  if(!collidesAt(alt1)){ g.position.x = alt1.x; g.position.z = alt1.z; }
+  else if(!collidesAt(alt2)){ g.position.x = alt2.x; g.position.z = alt2.z; }
+}
 }
 
 // ===================== MRT STATIONS =====================
@@ -1720,6 +1810,69 @@ function animateHumanoid(g, moving, dt){
     });
   }
 }
+  // ===================== NPC TRAFFIC =====================
+const npcCars = [];
+
+function spawnNPCCars(count = 10){
+  const ROADS = [-150, 0, 150];
+  for(let i = 0; i < count; i++){
+    const isNS = Math.random() < 0.5;
+    const roadCoord = ROADS[Math.floor(Math.random()*ROADS.length)];
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    let x, z, rot;
+    if(isNS){
+      x = roadCoord + 2.5 * dir;
+      z = -400 + Math.random()*800;
+      rot = dir > 0 ? 0 : Math.PI;
+    } else {
+      z = roadCoord - 2.5 * dir;
+      x = -400 + Math.random()*800;
+      rot = dir > 0 ? Math.PI/2 : -Math.PI/2;
+    }
+    const car = makeDrivableCar(x, z, rot);
+    car.userData.enterable = false;
+    npcCars.push({ car, isNS, roadCoord, dir, speed: 7 + Math.random()*5, hitCooldown: 0 });
+  }
+}
+
+function updateNPCCars(dt){
+  for(const nc of npcCars){
+    const { car, isNS, roadCoord, dir, speed } = nc;
+    const step = speed * dt;
+    if(isNS){
+      car.position.z += dir * step;
+      if(car.position.z >  420) car.position.z = -420;
+      if(car.position.z < -420) car.position.z =  420;
+      car.position.x = roadCoord + 2.5 * dir;
+      car.rotation.y = dir > 0 ? 0 : Math.PI;
+    } else {
+      car.position.x += dir * step;
+      if(car.position.x >  420) car.position.x = -420;
+      if(car.position.x < -420) car.position.x =  420;
+      car.position.z = roadCoord - 2.5 * dir;
+      car.rotation.y = dir > 0 ? Math.PI/2 : -Math.PI/2;
+    }
+    if(car.userData.wheels){
+      for(const w of car.userData.wheels) w.rotation.x += step * 3;
+    }
+    nc.hitCooldown = Math.max(0, nc.hitCooldown - dt);
+    if(!isInCar && nc.hitCooldown === 0 && Math.abs(player.position.y) < 1){
+      if(car.position.distanceTo(player.position) < 2.6){
+        const push = player.position.clone().sub(car.position);
+        push.y = 0;
+        if(push.length() < 0.1) push.set(1, 0, 0);
+        push.normalize().multiplyScalar(2.5);
+        player.position.add(push);
+        S.hp -= 12;
+        spawnFx(player.position, 0xff0000);
+        updateHUD();
+        nc.hitCooldown = 1.2;
+        if(S.hp <= 0) playerDie();
+      }
+    }
+  }
+}
+
 function buildPlayer(){
   player = makeHumanoid({
     skin:S.skin, shirt:S.shirt, pants:0x334466, hair:S.hair
@@ -1757,7 +1910,46 @@ function punch(){
       e.position.add(dir.multiplyScalar(1))
     }
   }
+  for(const p of pedestrians){
+    const pd = p.userData.pedestrian;
+    if(!pd || pd.state === 'dead') continue;
+    if(player.position.distanceTo(p.position) < 3){
+      damagePedestrian(p, dmg);
+      const dir = p.position.clone().sub(player.position);
+      dir.y = 0;
+      if(dir.length() > 0.1){ dir.normalize(); p.position.addScaledVector(dir, 1); }
+    }
+  }
   const fx=$('punchfx');fx.classList.remove('punch');void fx.offsetWidth;fx.classList.add('punch')
+}
+
+function damagePedestrian(p, dmg){
+  const pd = p.userData.pedestrian;
+  if(!pd || pd.state === 'dead') return;
+  pd.hp -= dmg;
+  spawnFx(p.position, 0xff0000);
+  if(pd.hp <= 0){
+    pd.state = 'dead';
+    pd.deadAt = T;
+    S.xp += 5;
+    S.money += 2;
+    if(S.xp >= S.level * 30){ S.level++; S.xp = 0; showToast('⭐ LEVEL UP! Lvl '+S.level); }
+    updateHUD();
+    return;
+  }
+  if(pd.state === 'wander'){
+    pd.state = pd.personality === 'fighter' ? 'hostile' : 'fleeing';
+    showToast(pd.state === 'hostile' ? '👊 NPC jadi hostile!' : '🏃 NPC lari!');
+  }
+}
+
+function playerDie(){
+  S.hp = S.maxHp;
+  S.money = Math.max(0, S.money - 5);
+  player.position.set(0, 0, 8);
+  if(chapter.ravi && chapter.ravi.userData.alive) chapter.ravi.position.set(0, 0, -10);
+  showToast('💀 Mati! Respawn (-RM5)');
+  updateHUD();
 }
 
 function damageEnemy(e,dmg){
@@ -1942,7 +2134,7 @@ function loop(){
   }
   // Update pedestrians
   updatePedestrians(dt);
-
+  updateNPCCars(dt);
   // Interaction prompt
   if(!isInCar && !inCutscene && $('interact-modal').classList.contains('hidden')){
     const car = findNearestCar(5);
@@ -1990,13 +2182,14 @@ function loop(){
     }
     if(d<2&&T-e.userData.lastAttack>1.5){
       e.userData.lastAttack=T;S.hp-=6;spawnFx(player.position,0xff0000);updateHUD();
-      if(S.hp<=0){
-        S.hp=S.maxHp;S.money=Math.max(0,S.money-5);
-        player.position.set(0,0,8);
-        if(chapter.ravi&&chapter.ravi.userData.alive)chapter.ravi.position.set(0,0,-10);
-        showToast('💀 Mati! Respawn (-RM5)');updateHUD()
-      }
+            if(S.hp<=0) playerDie();
     }
+  }
+    for(const p of pedestrians){
+    const pd = p.userData.pedestrian;
+    if(!pd || pd.state !== 'hostile') continue;
+    const d = player.position.distanceTo(p.position);
+    if(d < nearestDist){ nearestDist = d; nearest = p; }
   }
     // Zone detection
   const currentZone=getCurrentZone();
@@ -2005,11 +2198,17 @@ function loop(){
   }
   lastZone=currentZone;
   const eh=$('ehud');
-  if(nearest&&nearestDist<15&&!inCutscene){
+  if(nearest && nearestDist < 15 && !inCutscene){
     eh.classList.add('show');
-    const label=nearest.userData.isBoss?'RAVI (BOSS)':'ENEMY';
-    eh.innerHTML=`<div class="ename">${label}</div><div class="ehptrack"><div class="ehpfill" style="width:${nearest.userData.hp/nearest.userData.maxHp*100}%"></div></div>`
-  }else eh.classList.remove('show');
+    let label, hp, maxHp;
+    if(nearest.userData.pedestrian){
+      label = 'CIVILIAN'; hp = nearest.userData.pedestrian.hp; maxHp = nearest.userData.pedestrian.maxHp;
+    } else {
+      label = nearest.userData.isBoss ? 'RAVI (BOSS)' : 'ENEMY';
+      hp = nearest.userData.hp; maxHp = nearest.userData.maxHp;
+    }
+    eh.innerHTML = `<div class="ename">${label}</div><div class="ehptrack"><div class="ehpfill" style="width:${Math.max(0, hp/maxHp*100)}%"></div></div>`;
+  } else eh.classList.remove('show');
   // Helpers
   for(let i=helpers.length-1;i>=0;i--){
     const h=helpers[i];h.life-=dt;
