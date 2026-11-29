@@ -1896,15 +1896,25 @@ function loop(){
 
     let turnRate = 0;
     if(Math.abs(carSpeed) > 0.5){
-      if(keys['KeyA']) turnRate = -2.2;
-      if(keys['KeyD']) turnRate = 2.2;
+      if(keys['KeyA']) turnRate = 2.2;   // FIX: was -2.2
+      if(keys['KeyD']) turnRate = -2.2;  // FIX: was  2.2
     }
-    carAngle += turnRate * dt * Math.min(1, Math.abs(carSpeed) / 6);
+
+    // FOLLOW-UP 1: multiply by Math.sign(carSpeed) so reversing steers correctly
+    carAngle += turnRate * dt * Math.min(1, Math.abs(carSpeed) / 6) * Math.sign(carSpeed);
     currentCar.rotation.y = carAngle;
+
+    // FOLLOW-UP 2: smoothly swing camera behind the car
+    const targetYaw = carAngle + Math.PI;
+    let dYaw = targetYaw - yaw;
+    while(dYaw >  Math.PI) dYaw -= Math.PI * 2;
+    while(dYaw < -Math.PI) dYaw += Math.PI * 2;
+    yaw += dYaw * Math.min(1, dt * 3);
 
     // Forward = +Z rotated by carAngle. Model faces +Z, so they match.
     const fwd = new THREE.Vector3(Math.sin(carAngle), 0, Math.cos(carAngle));
     const nextPos = currentCar.position.clone().addScaledVector(fwd, carSpeed * dt);
+    // ... rest unchanged (collision, wheels, player.position.copy, etc.)
 
     const carBox = new THREE.Box3(
       new THREE.Vector3(nextPos.x - 1.8, 0, nextPos.z - 1.8),
