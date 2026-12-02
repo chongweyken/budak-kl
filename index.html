@@ -25546,7 +25546,31 @@ window.BUDakV22 = {
         const walkC = v29FindWalkInCounter(true);
         if (walkC) { $('e-prompt').classList.remove('hidden'); $('e-label').textContent = `talk / shop at ${walkC.name}`; }
         else {
-          const
+          const esc = v28MallEscalators.find(e => e.floor === v13Mall.floor && Math.hypot(player.position.x - e.x, player.position.z - e.z) < 12);
+          if (esc) { $('e-prompt').classList.remove('hidden'); $('e-label').textContent = `walk or press E: escalator ${esc.direction > 0 ? 'up' : 'down'}`; }
+        }
+      } else if (!isInCar && !v17InteriorActive && $('interact-modal')?.classList.contains('hidden')) {
+        const streetC = v29FindWalkInCounter(false);
+        if (streetC) { $('e-prompt').classList.remove('hidden'); $('e-label').textContent = `talk / shop at ${streetC.name}`; }
+        else if ($('e-prompt')?.classList.contains('hidden')) {
+          const p = v29FindNearestPedestrian(4.0);
+          if (p) { $('e-prompt').classList.remove('hidden'); $('e-label').textContent = `talk to ${p.userData.v29RoleName || 'local'}`; }
+        }
+      }
+      v29UpdateLivingNPCs(dt);
+    }
+    return result;
+  };
+
+  window.BUDakV29 = {
+    version: '29.0.0',
+    get denseFillerBuildings() { return v29DenseCount; },
+    get activePedestrians() { return pedestrians.length; },
+    get mallShoppers() { return v29MallShoppers.length; },
+    get cachedSignTextures() { return v29SignCache.size; }
+  };
+})();
+  window.BUDakV25.expansionInfo = {
   window.BUDakV25.expansionInfo = {
     version: '28.4.0',
     base: 'Uploaded BUDak KL v27 Interactive City Fix',
